@@ -6,7 +6,7 @@ import { FormMessage } from "@/components/form-message";
 import { useSound } from "@/components/scene/use-sound";
 import { settingIsOn } from "@/components/scene/use-setting";
 import type { CampusMap, Place } from "@/content/campus-maps";
-import { distance, fly, LANDING_RANGE, LEAVE_RANGE, nearest, placeBelow, steerToward, viewFor, type Flyer } from "./campus-flight";
+import { distance, fly, LANDING_RANGE, LEAVE_RANGE, nearest, placeBelow, placeTapped, steerToward, viewFor, type Flyer } from "./campus-flight";
 import { clearMist, drawCampus, makeMist } from "./draw-campus";
 
 /** How many places to find before the clues open. */
@@ -26,6 +26,8 @@ export function CampusExplorer({ map, initialFound, initialSolved }: { map: Camp
   const [note, setNote] = useState<Note | null>(null);
   const [showHint, setShowHint] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  /** A place already found that the osprey is over now. */
+  const [below, setBelow] = useState<Place | null>(null);
   const [failed, setFailed] = useState(false);
   const sound = useSound();
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -112,9 +114,16 @@ export function CampusExplorer({ map, initialFound, initialSolved }: { map: Camp
     void save(place, true);
     nextClue(after);
   }
+  /** What Enter, or the button on the map, does: answer a clue, or visit the place below. */
   const land = useRef(() => {});
+  const visit = useRef<(place: Place) => void>(() => {});
   useEffect(() => {
-    land.current = () => guess(placeBelow(map.places.filter((place) => found.has(place.id)), flyer.current));
+    land.current = () => {
+      const place = placeBelow(map.places.filter((candidate) => found.has(candidate.id)), flyer.current);
+      if (searching) guess(place);
+      else if (place) open(place);
+    };
+    visit.current = flyTo;
   });
 
   useEffect(() => {
@@ -130,6 +139,8 @@ export function CampusExplorer({ map, initialFound, initialSolved }: { map: Camp
 
     const held = new Set<string>();
     let pointer: { x: number; y: number } | null = null;
+    let press: { x: number; y: number; at: number } | null = null;
+    let over: string | undefined;
     let screen = { width: 0, height: 0 };
     let zoom = 1;
     let frame = 0;
@@ -161,7 +172,7 @@ export function CampusExplorer({ map, initialFound, initialSolved }: { map: Camp
       }
       if ((event.key === "Enter" || event.key === " ") && on === canvas) {
         event.preventDefault();
-        if (live.current.searching) land.current();
+        land.current();
       }
     };
     const keyup = (event: KeyboardEvent) => held.delete(event.key);
@@ -173,9 +184,20 @@ export function CampusExplorer({ map, initialFound, initialSolved }: { map: Camp
       canvas.setPointerCapture(event.pointerId);
       goingTo.current = null;
       point(event);
+      press = { ...pointer!, at: event.timeStamp };
     };
     const move = (event: PointerEvent) => pointer && point(event);
-    const release = () => (pointer = null);
+    const release = (event: PointerEvent) => {
+      const quick = press && pointer && event.timeStamp - press.at < 300 && distance(press, pointer) < 10;
+      if (quick && !live.current.searching && !live.current.stopped) {
+        // A tap on a pin, rather than a hold to fly.
+        const view = viewFor(flyer.current, map, { width: screen.width / zoom, height: screen.height / zoom });
+        const known = map.places.filter((place) => live.current.found.has(place.id));
+        const tapped = placeTapped(known, { x: view.x + pointer!.x / zoom, y: view.y + pointer!.y / zoom });
+        if (tapped) visit.current(tapped);
+      }
+      pointer = press = null;
+    };
     const letGo = () => {
       held.clear();
       pointer = null;
@@ -212,6 +234,11 @@ export function CampusExplorer({ map, initialFound, initialSolved }: { map: Camp
         const left = map.places.find((place) => place.id === leaving.current);
         if (left && distance(left, here) > LEAVE_RANGE) leaving.current = null;
         const below = placeBelow(map.places, here);
+        const familiar = below && known.has(below.id) ? below : undefined;
+        if (familiar?.id !== over) {
+          over = familiar?.id;
+          setBelow(familiar ?? null);
+        }
         const chosen = goingTo.current;
         if (chosen && below?.id === chosen.id && distance(chosen, here) < 6) goingTo.current = null;
         // New places open as you reach them. Known ones open only when asked for.
@@ -273,6 +300,11 @@ export function CampusExplorer({ map, initialFound, initialSolved }: { map: Camp
         {searching && (
           <button type="button" className="btn absolute right-4 bottom-4" onClick={() => land.current()}>
             Land here
+          </button>
+        )}
+        {!searching && !card && below && (
+          <button type="button" className="btn absolute right-4 bottom-4 max-w-[60%]" onClick={() => land.current()}>
+            Visit {below.name.replace(/ \(.*/, "")}
           </button>
         )}
       </div>
@@ -374,6 +406,7 @@ export function CampusExplorer({ map, initialFound, initialSolved }: { map: Camp
         {!searching && found.size > 0 && (
           <section aria-labelledby="found">
             <h2 id="found">Places you&apos;ve found</h2>
+            <p className="mt-1 text-muted">Visit any of them again. Choose one here, tap its pin, or fly over it.</p>
             <ul className="mt-3 grid gap-2 sm:grid-cols-2">
               {map.places
                 .filter((place) => found.has(place.id))

@@ -22,6 +22,13 @@ export function placeBelow(places: Place[], flyer: Flyer): Place | undefined {
   return place && distance(place, flyer) <= LANDING_RANGE ? place : undefined;
 }
 
+/** The place whose pin or building was tapped. Pins float above the spot they mark. */
+export function placeTapped(places: Place[], at: { x: number; y: number }): Place | undefined {
+  const reach = (place: Place) => Math.min(distance(place, at), distance({ x: place.x, y: place.y - 34 }, at));
+  const place = places.toSorted((a, b) => reach(a) - reach(b))[0];
+  return place && reach(place) <= 30 ? place : undefined;
+}
+
 /** Straight there, easing off on arrival. */
 export function steerToward(flyer: Flyer, target: { x: number; y: number }): Steer {
   const [dx, dy] = [target.x - flyer.x, target.y - flyer.y];

@@ -61,6 +61,49 @@ test("a player steers with the keyboard and lands on a clue's answer", async ({ 
   expect(await page.evaluate(() => window.scrollY)).toBeLessThan(400);
 });
 
+test("a player goes back to a place they already found", async ({ page }) => {
+  test.setTimeout(60_000);
+  await register(page, "Student");
+  await page.goto("/campus");
+  await findNext(page, 1);
+  const lodge = page.getByRole("heading", { name: "The Lodge at Lakeside", level: 1 });
+  const visit = page.getByRole("button", { name: "Visit The Lodge at Lakeside" });
+
+  // Still over it: the button on the map opens it again, and so does Enter.
+  await visit.click();
+  await expect(lodge).toBeVisible();
+  await expect(page.getByText("New place found!")).toBeHidden();
+  await page.getByRole("button", { name: "Keep flying" }).click();
+  await expect(visit).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(lodge).toBeVisible();
+  await page.getByRole("button", { name: "Keep flying" }).click();
+
+  // Away from it the button goes, and tapping its pin flies back.
+  await page.keyboard.down("ArrowDown");
+  await expect(visit).toBeHidden();
+  await page.waitForTimeout(150);
+  await page.keyboard.up("ArrowDown");
+  await page.waitForTimeout(900);
+  await expect(lodge).toBeHidden();
+  const map = page.getByRole("application");
+  await map.scrollIntoViewIfNeeded();
+  const box = (await map.boundingBox())!;
+  // The pin is above the osprey, so tap upward until it answers.
+  for (let up = 60; up < box.height / 2 && !(await lodge.isVisible()); up += 22) {
+    await map.click({ position: { x: box.width / 2, y: box.height / 2 - up } });
+    // Another tap would call off a flight already on its way.
+    await lodge.waitFor({ timeout: 1800 }).catch(() => {});
+  }
+  await expect(lodge).toBeVisible();
+  await page.getByRole("button", { name: "Keep flying" }).click();
+
+  // And from the list, any time.
+  await page.getByRole("listitem").getByRole("button", { name: "The Lodge at Lakeside" }).click();
+  await expect(lodge).toBeVisible({ timeout: 8000 });
+  await expect(page.getByText("Found 1/10")).toBeVisible();
+});
+
 test.describe("with less motion", () => {
   test.use({ contextOptions: { reducedMotion: "reduce" } });
   test("places open straight away", async ({ page }) => {

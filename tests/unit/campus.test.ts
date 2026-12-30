@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { distance, fly, LANDING_RANGE, nearest, placeBelow, steerToward, viewFor, type Flyer } from "@/components/campus/campus-flight";
+import { distance, fly, LANDING_RANGE, nearest, placeBelow, placeTapped, steerToward, viewFor, type Flyer } from "@/components/campus/campus-flight";
 import { campusMaps } from "@/content/campus-maps";
 
 describe.each(campusMaps)("the $name map", (map) => {
@@ -36,6 +36,15 @@ describe.each(campusMaps)("the $name map", (map) => {
       }
     }
   });
+});
+
+it("knows which pin was tapped, and ignores taps on open ground", () => {
+  const { places } = campusMaps[0]!;
+  for (const place of places) {
+    expect(placeTapped(places, place)).toBe(place);
+    expect(placeTapped(places, { x: place.x, y: place.y - 34 })).toBe(place);
+  }
+  expect(placeTapped(places, { x: 300, y: 900 })).toBeUndefined();
 });
 
 it("keeps the osprey on the map, and no faster on a diagonal", () => {
