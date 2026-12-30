@@ -1,0 +1,63 @@
+@import "tailwindcss";
+@import "@fontsource-variable/bricolage-grotesque";
+@import "@fontsource-variable/instrument-sans";
+
+/* Temporary neutral brand: a trail map. Replace these tokens with approved institutional colors. */
+@theme {
+  --color-mist: #f1f5f1;
+  --color-paper: #ffffff;
+  --color-pine: #12332b;
+  --color-moss: #45635a;
+  --color-line: #cfdbd3;
+  --color-sage: #dfeae2;
+  --color-blaze: #f4b63f;
+  --color-leaf: #23714f;
+  --color-clay: #a63d25;
+  --font-display: "Bricolage Grotesque Variable", system-ui, sans-serif;
+  --font-body: "Instrument Sans Variable", system-ui, sans-serif;
+  --animate-rise: rise 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(10px); }
+  }
+  --animate-stamp: stamp 460ms cubic-bezier(0.2, 1.5, 0.4, 1) both;
+  @keyframes stamp {
+    from { opacity: 0; transform: scale(1.5) rotate(-10deg); }
+  }
+}
+
+@layer base {
+  body { @apply bg-mist font-body text-pine antialiased; }
+  h1, h2, h3 { @apply font-display text-balance; }
+  h1 { @apply text-3xl font-extrabold tracking-tight sm:text-4xl; }
+  h2 { @apply text-xl font-bold; }
+  :focus-visible { @apply outline-3 outline-offset-3 outline-pine; }
+  .on-pine :focus-visible, .on-pine:focus-visible { @apply outline-blaze; }
+  /* Focused by script so that screen readers follow along. Not a control. */
+  [tabindex="-1"]:focus-visible { outline: none; }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex min-h-12 cursor-pointer items-center justify-center rounded-lg bg-blaze px-6 py-2.5
+      font-semibold text-pine transition-colors hover:bg-[#ffc95f] disabled:cursor-not-allowed disabled:opacity-55;
+  }
+  .btn-quiet {
+    @apply inline-flex min-h-12 cursor-pointer items-center justify-center rounded-lg border border-moss px-6 py-2.5
+      font-semibold transition-colors hover:bg-sage;
+  }
+  .link { @apply font-semibold underline decoration-blaze decoration-2 underline-offset-4 hover:decoration-pine; }
+  .panel { @apply rounded-2xl border border-line bg-paper; }
+  .input {
+    @apply min-h-12 w-full rounded-lg border border-moss bg-paper px-3.5 text-base;
+  }
+  .choice {
+    @apply flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border-2 border-line bg-paper px-4 py-3
+      transition-colors hover:border-moss has-checked:border-pine has-checked:bg-sage
+      has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-pine;
+  }
+  .choice input { @apply size-5 shrink-0 accent-pine outline-none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

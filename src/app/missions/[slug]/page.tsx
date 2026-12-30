@@ -1,0 +1,33 @@
+import { notFound } from "next/navigation";
+import { NarrowPage } from "@/components/narrow-page";
+import { StartMissionButton } from "@/components/start-mission-button";
+import { listMissions } from "@/server/services/missions";
+import { requirePlayer } from "@/server/session";
+
+export const metadata = { title: "Trail" };
+
+export default async function MissionPage({ params }: { params: Promise<{ slug: string }> }) {
+  const actor = await requirePlayer();
+  const { slug } = await params;
+  const mission = (await listMissions(actor)).find((candidate) => candidate.slug === slug);
+  if (!mission) notFound();
+  const done = mission.state === "COMPLETED";
+  return (
+    <NarrowPage title={mission.title}>
+      <p className="text-lg">{mission.description}</p>
+      <ul className="panel grid gap-3 p-6">
+        <li>{mission.questionCount} multiple-choice questions, about {mission.estimatedMinutes} minutes, no timer.</li>
+        <li>Each answer is final once you lock it in, and you&apos;ll see why it&apos;s right or wrong.</li>
+        <li>
+          {done
+            ? "You've already earned the points for this one. This is a practice run."
+            : `Reach the last stop to earn ${mission.pointValue} points, however many you get right.`}
+        </li>
+      </ul>
+      <StartMissionButton
+        slug={slug}
+        label={done ? "Start a practice run" : mission.state === "IN_PROGRESS" ? "Carry on" : "Start the trail"}
+      />
+    </NarrowPage>
+  );
+}

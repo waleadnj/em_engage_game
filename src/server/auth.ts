@@ -1,0 +1,93 @@
+import { betterAuth } from "better-auth";
+import { prismaAdapter } from "better-auth/adapters/prisma";
+import { APIError } from "better-auth/api";
+import { nextCookies } from "better-auth/next-js";
+import { config } from "@/lib/config";
+import { db } from "@/lib/db";
+import { displayNameSchema } from "@/lib/validation";
+import { recordEvent } from "@/server/events";
+import { emailAdapter } from "@/server/integrations/email";
+
+function createAuth() {
+  const env = config();
+  return betterAuth({
+    appName: "College Quest",
+    baseURL: env.APP_URL,
+    secret: env.BETTER_AUTH_SECRET,
+    database: prismaAdapter(db, { provider: "postgresql", transaction: true }),
+    telemetry: { enabled: false },
+    user: {
+      additionalFields: {
+        // input: false means a browser can never set these.
+        role: { type: "string", input: false, defaultValue: "STUDENT" },
+        status: { type: "string", input: false, defaultValue: "ACTIVE" },
+      },
+    },
+    emailAndPassword: {
+      enabled: true,
+      minPasswordLength: 10,
+      maxPasswordLength: 128,
+      requireEmailVerification: true,
+      revokeSessionsOnPasswordReset: true,
+    },
+    emailVerification: {
+      sendOnSignUp: true,
+      sendOnSignIn: true,
+      autoSignInAfterVerification: true,
+      sendVerificationEmail: async ({ user, url }) => {
+        await emailAdapter().send({ to: user.email, subject: "Confirm your email for College Quest", url });
+      },
+    },
+    session: {
+      expiresIn: 60 * 60 * 24 * 7,
+      // Off so that suspending an account takes effect on the next request.
+      cookieCache: { enabled: false },
+    },
+    rateLimit: {
+      enabled: true,
+      storage: "database",
+      customRules: {
+        "/sign-up/email": { window: 60, max: 5 },
+        "/sign-in/email": { window: 60, max: 10 },
+        "/send-verification-email": { window: 60, max: 3 },
+      },
+    },
+    advanced: {
+      useSecureCookies: env.APP_URL.startsWith("https://"),
+      ipAddress: { ipAddressHeaders: env.TRUSTED_IP_HEADER ? [env.TRUSTED_IP_HEADER] : [] },
+    },
+    databaseHooks: {
+      user: {
+        create: {
+          before: async (user, ctx) => {
+            const name = displayNameSchema.safeParse(user.name);
+            if (!name.success) {
+              throw new APIError("BAD_REQUEST", { message: name.error.issues[0]?.message });
+            }
+            // The only choice a visitor has. Staff roles come from scripts/grant-role.ts.
+            const role = ctx?.body?.accountType === "parent" ? "PARENT" : "STUDENT";
+            return { data: { ...user, name: name.data, role } };
+          },
+          after: async (user) => {
+            const isParent = (user as { role?: string }).role === "PARENT";
+            await recordEvent(db, user.id, isParent ? "parent_account_registered" : "account_registered");
+          },
+        },
+      },
+      session: {
+        create: {
+          before: async (session) => {
+            const user = await db.user.findUnique({ where: { id: session.userId }, select: { status: true } });
+            if (user?.status !== "ACTIVE") {
+              throw new APIError("FORBIDDEN", { message: "This account is not active. Please contact support." });
+            }
+          },
+        },
+      },
+    },
+    plugins: [nextCookies()],
+  });
+}
+
+let instance: ReturnType<typeof createAuth> | undefined;
+export const auth = () => (instance ??= createAuth());

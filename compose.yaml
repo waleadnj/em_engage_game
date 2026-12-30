@@ -1,0 +1,29 @@
+# Local testing only. These passwords are public, so the site accepts connections from this computer only.
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: quest
+      POSTGRES_PASSWORD: quest-local-only
+      POSTGRES_DB: college_quest
+    volumes:
+      - data:/var/lib/postgresql/data
+    healthcheck:
+      test: pg_isready -h localhost -U quest -d college_quest
+      interval: 2s
+      retries: 30
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      APP_ENV: development
+      APP_URL: http://localhost:3000
+      DATABASE_URL: postgresql://quest:quest-local-only@db:5432/college_quest
+      BETTER_AUTH_SECRET: local-testing-only-not-a-real-secret-000
+      EMAIL_ADAPTER: dev-outbox
+volumes:
+  data:

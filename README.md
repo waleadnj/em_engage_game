@@ -1,0 +1,52 @@
+# College Quest
+
+A college exploration game for prospective students: short trivia trails with points, levels, and badges.
+
+**Status: proof of concept.** For testing with fictional data only. It is not ready for real students, and it does not connect to Slate.
+
+## Try it with Docker
+
+You need [Docker Desktop](https://www.docker.com/products/docker-desktop/) and a copy of this repository.
+
+```bash
+docker compose up --build
+```
+
+The first start takes a few minutes. When it says `Ready`, open http://localhost:3000. Press Ctrl+C to stop. Your progress is kept.
+
+Create your own account, or use a sample one. The password for all three is `quest-local-only`.
+
+| Email | Role |
+|---|---|
+| student@example.test | Student |
+| parent@example.test | Parent |
+| admin@example.test | Administrator |
+
+No email is really sent. Confirmation links appear at http://localhost:3000/dev/outbox.
+
+## Develop
+
+You need Node 22.12 or later and PostgreSQL 16.
+
+1. Copy `.env.example` to `.env` and fill it in.
+2. Run `npm ci`, then `npm run db:migrate`, then `npm run db:seed`.
+3. Run `npm run dev`.
+
+| Command | Purpose |
+|---|---|
+| `npm run lint` and `npm run typecheck` | Code checks |
+| `npm test` | Rule and database tests. Needs an empty database named `college_quest_test`, or set `TEST_DATABASE_URL` |
+| `npm run build && npm run test:e2e` | Browser tests. Needs a database named `college_quest_e2e`, or set `E2E_DATABASE_URL`. Run `npx playwright install chromium` once first |
+| `npm run admin:grant -- <email> <role>` | Gives an existing account a staff role |
+
+## Not included yet
+
+Password reset, profile and privacy settings, account deletion, leaderboards, other mission types, the admin editor, and real email. Because real email is missing, the app refuses to start in production mode.
+
+## Documentation
+
+- [Architecture and plan](docs/architecture.md)
+- [Data dictionary](docs/data-dictionary.md)
+- [Security and privacy](docs/security-and-privacy.md)
+- [Event taxonomy](docs/event-taxonomy.md)
+- [Slate integration plan](docs/slate-integration-plan.md)

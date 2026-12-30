@@ -1,0 +1,180 @@
+/** Sample content for development. General college knowledge only: no facts about any institution. */
+
+type Question = { text: string; correct: string; wrong: [string, string, string]; explanation: string };
+
+export const questions: Record<string, Question[]> = {
+  "Academic life": [
+    {
+      text: "On the first day of class you get a syllabus. What is it?",
+      correct: "A guide to the course: topics, due dates and grading",
+      wrong: ["A list of everyone enrolled in the course", "A receipt for the course textbook", "A practice version of the final exam"],
+      explanation: "The syllabus is the plan for the whole course. Checking it first answers most questions about deadlines and grades.",
+    },
+    {
+      text: "Your professor mentions office hours. What are they for?",
+      correct: "Dropping in to ask questions or talk about the course",
+      wrong: ["Paying a fee for private tutoring", "Working a shift in the department office", "Making up a class you missed"],
+      explanation: "Office hours are set aside for students. You don't need to be struggling to go, and they're a good way to get to know faculty.",
+    },
+    {
+      text: "What does it mean to declare a major?",
+      correct: "Officially choosing your main field of study",
+      wrong: ["Graduating with top grades", "Becoming a student club president", "Taking the hardest class on offer"],
+      explanation: "Your major is the subject you study in the most depth. Many colleges let you explore before you decide.",
+    },
+    {
+      text: "Two courses you want meet at the same time. Who is the best person to help you plan around it?",
+      correct: "Your academic advisor",
+      wrong: ["Your roommate's advisor", "The campus bookstore", "The dining hall manager"],
+      explanation: "Academic advisors help you choose courses, stay on track and adjust the plan when something doesn't fit.",
+    },
+    {
+      text: "What is a prerequisite?",
+      correct: "A course you need to finish before taking another one",
+      wrong: ["A course that has no exams", "A course only seniors can take", "A course you can take for free"],
+      explanation: "Prerequisites make sure you have the background you need. Spotting them early makes planning much easier.",
+    },
+  ],
+  "Campus life": [
+    {
+      text: "What does an RA, or resident assistant, usually do?",
+      correct: "Supports students living in a residence hall",
+      wrong: ["Grades papers for a professor", "Repairs computers in the library", "Books travel for sports teams"],
+      explanation: "RAs are usually students themselves. They answer questions, plan events and help when something goes wrong.",
+    },
+    {
+      text: "What is the main purpose of new student orientation?",
+      correct: "Helping you learn your way around and meet people",
+      wrong: ["Deciding whether you are admitted", "Choosing your graduation gown", "Testing your physical fitness"],
+      explanation: "Orientation introduces you to the campus, the services and other new students before classes begin.",
+    },
+    {
+      text: "You want to start a club that doesn't exist yet. What is usually the first step?",
+      correct: "Ask the student activities office how to register it",
+      wrong: ["Wait until your final year", "Get permission from every professor", "Change your major to match it"],
+      explanation: "Most campuses have an office that helps students start organizations, often with only a few interested members.",
+    },
+    {
+      text: "What makes intramural sports different from varsity sports?",
+      correct: "They're casual games between students at the same college",
+      wrong: ["They're only for professional athletes", "They're played entirely online", "They require an athletic scholarship"],
+      explanation: "Intramurals are about playing for fun. Beginners are usually welcome.",
+    },
+    {
+      text: "A commuter student is someone who does what?",
+      correct: "Lives off campus and travels in for classes",
+      wrong: ["Takes every class overseas", "Works for the campus shuttle", "Switches colleges every year"],
+      explanation: "Many students commute, and campuses often have lounges, lockers and events with them in mind.",
+    },
+  ],
+  "Future and careers": [
+    {
+      text: "What is an internship?",
+      correct: "Supervised work experience in a field you're exploring",
+      wrong: ["A type of student housing", "A final exam taken at home", "A loan for textbooks"],
+      explanation: "Internships let you try a field before committing to it. Some are paid and some earn college credit.",
+    },
+    {
+      text: "When can you start using a college career center?",
+      correct: "Often as early as your first year",
+      wrong: ["Only after you graduate", "Only once you have a job offer", "Only if you study business"],
+      explanation: "Career centers can help you explore interests, write a first resume and find opportunities long before graduation.",
+    },
+    {
+      text: "What does studying abroad usually involve?",
+      correct: "Taking courses in another country for part of your degree",
+      wrong: ["Moving to another country for good", "Watching travel films for credit", "Teaching your home language online"],
+      explanation: "Programs can last from a couple of weeks to a full year, and many count toward your degree.",
+    },
+    {
+      text: "Why do students often do research with a professor?",
+      correct: "To explore a question and build real skills",
+      wrong: ["To skip their other classes", "To avoid writing papers", "To choose their own grades"],
+      explanation: "Research happens in every field, from history to biology. Asking a professor about their work is a good way in.",
+    },
+    {
+      text: "What is networking, in career terms?",
+      correct: "Building relationships with people who can share advice",
+      wrong: ["Setting up Wi-Fi in an office", "Applying to every job you see", "Posting your grades online"],
+      explanation: "It can be as simple as asking someone how they got into their job. Classmates, faculty and alumni all count.",
+    },
+  ],
+  Family: [
+    {
+      text: "What is the FAFSA?",
+      correct: "A free form used to apply for federal student aid",
+      wrong: ["A test required for college entry", "A private loan company", "A type of college savings account"],
+      explanation: "FAFSA stands for Free Application for Federal Student Aid. Many states and colleges also use it for their own aid.",
+    },
+    {
+      text: "How does a grant differ from a loan?",
+      correct: "A grant usually doesn't have to be repaid",
+      wrong: ["A grant always has higher interest", "A grant is only for graduate students", "A grant must be repaid within a year"],
+      explanation: "Grants and scholarships are generally gift aid. Loans must be repaid, usually with interest.",
+    },
+    {
+      text: "What does a college's net price describe?",
+      correct: "The estimated cost after grants and scholarships",
+      wrong: ["The cost of internet access", "The price before any aid", "The cost of a single course"],
+      explanation: "Net price is often more useful than the published price when comparing colleges. Many colleges offer a calculator.",
+    },
+    {
+      text: "Your student is having a hard week. Which response tends to help them grow?",
+      correct: "Listen, then ask which campus resource they might try",
+      wrong: ["Call their professors for them", "Tell them to change colleges", "Ask their roommate to report back"],
+      explanation: "Listening and pointing toward support helps students build confidence in solving problems themselves.",
+    },
+    {
+      text: "In college, who generally controls access to a student's education records?",
+      correct: "The student",
+      wrong: ["Whoever pays the bill", "The student's high school", "The student's roommate"],
+      explanation: "Under the federal law FERPA, these rights generally pass to the student in college. There are some exceptions, and students can give written consent to share.",
+    },
+  ],
+};
+
+export const missions = [
+  {
+    slug: "college-know-how",
+    title: "The College Know-How Trail",
+    description: "Five stops, five questions. Find out how college works before you get there.",
+    category: "ACADEMIC",
+    audience: "STUDENT",
+    eligibleStages: ["DISCOVER", "EXPLORE", "EXPERIENCE", "BELONG"],
+    pointValue: 100,
+    estimatedMinutes: 3,
+    questionCategories: ["Academic life", "Campus life", "Future and careers"],
+  },
+  {
+    slug: "family-know-how",
+    title: "The Family Know-How Trail",
+    description: "Five stops on aid, support and what changes when your student starts college.",
+    category: "FAMILY",
+    audience: "PARENT",
+    eligibleStages: [],
+    pointValue: 100,
+    estimatedMinutes: 3,
+    questionCategories: ["Family"],
+  },
+] as const;
+
+export const levels = [
+  { name: "Newcomer", minimumPoints: 0 },
+  { name: "Explorer", minimumPoints: 100 },
+  { name: "Campus Insider", minimumPoints: 400 },
+  { name: "Trailblazer", minimumPoints: 900 },
+  { name: "Quest Legend", minimumPoints: 1600 },
+];
+
+export const badges = [
+  {
+    name: "First Steps",
+    description: "Complete your first mission.",
+    criteria: { type: "missions_completed", count: 1 },
+  },
+  {
+    name: "Trivia Champion",
+    description: "Score at least 4 out of 5 on any trail. Practice runs count.",
+    criteria: { type: "quiz_score", minPercent: 80 },
+  },
+];

@@ -1,0 +1,362 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  STUDENT
+  PARENT
+  COUNSELOR
+  CONTENT_ADMIN
+  SYSTEM_ADMIN
+}
+
+enum AccountStatus {
+  ACTIVE
+  SUSPENDED
+  DELETED
+}
+
+enum JourneyStage {
+  DISCOVER
+  EXPLORE
+  EXPERIENCE
+  BELONG
+}
+
+enum Audience {
+  STUDENT
+  PARENT
+}
+
+enum MissionCategory {
+  ACADEMIC
+  CAMPUS
+  COMMUNITY
+  CAREERS
+  ADMISSIONS
+  FAMILY
+  SPECIAL_EVENT
+}
+
+enum PublicationStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum CompletionStatus {
+  IN_PROGRESS
+  COMPLETED
+}
+
+// ---------- Identity ----------
+// User, Session, Account, Verification and RateLimit follow the shape Better Auth requires.
+
+model User {
+  id            String        @id
+  /// Display name chosen by the participant. Not a legal name.
+  name          String
+  email         String        @unique
+  emailVerified Boolean       @default(false)
+  image         String?
+  role          Role          @default(STUDENT)
+  status        AccountStatus @default(ACTIVE)
+  onboardedAt   DateTime?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  sessions         Session[]
+  accounts         Account[]
+  studentProfile   StudentProfile?
+  consents         ConsentRecord[]
+  completions      MissionCompletion[]
+  quizAttempts     QuizAttempt[]
+  points           PointTransaction[]  @relation("PointOwner")
+  pointAdjustments PointTransaction[]  @relation("PointAdmin")
+  badges           UserBadge[]
+  levels           UserLevel[]
+  events           EngagementEvent[]
+  audits           AuditLog[]
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+}
+
+model RateLimit {
+  id          String @id
+  key         String @unique
+  count       Int
+  lastRequest BigInt
+}
+
+/// Emails held for local testing. Never written in production.
+model DevEmail {
+  id        String   @id @default(uuid())
+  to        String
+  subject   String
+  url       String
+  createdAt DateTime @default(now())
+}
+
+model StudentProfile {
+  userId            String       @id
+  user              User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  graduationYear    Int?
+  journeyStage      JourneyStage @default(DISCOVER)
+  academicInterests String[]
+  updatedAt         DateTime     @updatedAt
+}
+
+model ConsentRecord {
+  id         String   @id @default(uuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  document   String
+  version    String
+  acceptedAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+// ---------- Missions and trivia ----------
+
+model Mission {
+  id               String            @id @default(uuid())
+  slug             String            @unique
+  title            String
+  description      String
+  category         MissionCategory
+  audience         Audience          @default(STUDENT)
+  eligibleStages   JourneyStage[]
+  pointValue       Int
+  estimatedMinutes Int
+  startAt          DateTime?
+  endAt            DateTime?
+  status           PublicationStatus @default(DRAFT)
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  quiz        Quiz?
+  completions MissionCompletion[]
+  points      PointTransaction[]
+}
+
+/// periodKey and sequence support repeatable missions later. One-time missions use "once" and 1.
+model MissionCompletion {
+  id          String           @id @default(uuid())
+  userId      String
+  user        User             @relation(fields: [userId], references: [id], onDelete: Restrict)
+  missionId   String
+  mission     Mission          @relation(fields: [missionId], references: [id], onDelete: Restrict)
+  periodKey   String           @default("once")
+  sequence    Int              @default(1)
+  status      CompletionStatus @default(IN_PROGRESS)
+  startedAt   DateTime         @default(now())
+  completedAt DateTime?
+
+  @@unique([userId, missionId, periodKey, sequence])
+  @@index([missionId, status])
+}
+
+model Quiz {
+  id            String   @id @default(uuid())
+  missionId     String   @unique
+  mission       Mission  @relation(fields: [missionId], references: [id], onDelete: Restrict)
+  /// Questions are drawn at random from these categories.
+  categories    String[]
+  questionCount Int
+
+  attempts QuizAttempt[]
+}
+
+model QuizQuestion {
+  id           String            @id @default(uuid())
+  category     String
+  difficulty   Int               @default(1)
+  questionText String            @unique
+  explanation  String
+  status       PublicationStatus @default(DRAFT)
+
+  options QuizOption[]
+  answers QuizAnswer[]
+
+  @@index([category, status])
+}
+
+model QuizOption {
+  id         String       @id @default(uuid())
+  questionId String
+  question   QuizQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  optionText String
+  isCorrect  Boolean
+
+  answers QuizAnswer[]
+
+  @@index([questionId])
+}
+
+model QuizAttempt {
+  id          String    @id @default(uuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  quizId      String
+  quiz        Quiz      @relation(fields: [quizId], references: [id], onDelete: Restrict)
+  /// Fixed when the attempt starts.
+  questionIds String[]
+  score       Int?
+  startedAt   DateTime  @default(now())
+  completedAt DateTime?
+
+  answers QuizAnswer[]
+
+  @@index([userId, quizId])
+}
+
+model QuizAnswer {
+  id         String       @id @default(uuid())
+  attemptId  String
+  attempt    QuizAttempt  @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  questionId String
+  question   QuizQuestion @relation(fields: [questionId], references: [id], onDelete: Restrict)
+  optionId   String
+  option     QuizOption   @relation(fields: [optionId], references: [id], onDelete: Restrict)
+  isCorrect  Boolean
+  answeredAt DateTime     @default(now())
+
+  @@unique([attemptId, questionId])
+}
+
+// ---------- Progress ----------
+
+/// Append-only. A database trigger rejects updates and deletes.
+model PointTransaction {
+  id             String   @id @default(uuid())
+  userId         String
+  user           User     @relation("PointOwner", fields: [userId], references: [id], onDelete: Restrict)
+  amount         Int
+  reason         String
+  missionId      String?
+  mission        Mission? @relation(fields: [missionId], references: [id], onDelete: Restrict)
+  adminActorId   String?
+  adminActor     User?    @relation("PointAdmin", fields: [adminActorId], references: [id], onDelete: Restrict)
+  idempotencyKey String   @unique
+  createdAt      DateTime @default(now())
+
+  @@index([userId])
+}
+
+model Badge {
+  id          String            @id @default(uuid())
+  name        String            @unique
+  description String
+  /// Validated against the rule types in src/server/services/badge-rules.ts.
+  criteria    Json
+  status      PublicationStatus @default(DRAFT)
+
+  awards UserBadge[]
+}
+
+model UserBadge {
+  id       String   @id @default(uuid())
+  userId   String
+  user     User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  badgeId  String
+  badge    Badge    @relation(fields: [badgeId], references: [id], onDelete: Restrict)
+  earnedAt DateTime @default(now())
+
+  @@unique([userId, badgeId])
+}
+
+model Level {
+  id            String @id @default(uuid())
+  name          String @unique
+  minimumPoints Int    @unique
+
+  reached UserLevel[]
+}
+
+/// Records levels as they are reached, so a later threshold change never demotes anyone.
+model UserLevel {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  levelId   String
+  level     Level    @relation(fields: [levelId], references: [id], onDelete: Restrict)
+  reachedAt DateTime @default(now())
+
+  @@unique([userId, levelId])
+}
+
+// ---------- Measurement and audit ----------
+
+model EngagementEvent {
+  id                String   @id @default(uuid())
+  userId            String
+  user              User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  eventName         String
+  occurredAt        DateTime @default(now())
+  relatedEntityType String?
+  relatedEntityId   String?
+
+  @@index([eventName, occurredAt])
+  @@index([userId])
+}
+
+/// Append-only. A database trigger rejects updates and deletes.
+model AuditLog {
+  id          String   @id @default(uuid())
+  /// Empty when the action came from a command on the server.
+  actorUserId String?
+  actor       User?    @relation(fields: [actorUserId], references: [id], onDelete: Restrict)
+  action      String
+  entityType  String
+  entityId    String
+  summary     String
+  createdAt   DateTime @default(now())
+}
