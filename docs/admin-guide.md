@@ -21,6 +21,8 @@ To add a colleague: they create an ordinary account and confirm their email. An 
 5. Choose **Save draft** as you go, and **Preview** to play it. Previews aren't saved.
 6. Choose **Send for review**. Publishers see **Publish** instead. If anything is missing, you get a list of what to fix.
 
+**Flights:** players can steer the osprey between stops. These appear on their own, so there is nothing to set up. Previews leave them out. Don't count them in the minutes.
+
 **Several questions at one stop:** each game picks one at random, which makes replays more interesting.
 
 **Videos:** paste a YouTube or Vimeo link. A transcript is required. Check that the video has captions.

@@ -1,6 +1,6 @@
 # Osprey Quest
 
-A college exploration game for prospective students: short trails of readings, videos, and trivia with points, levels, and badges. Staff write the trails on the site.
+A college exploration game for prospective students: short trails of readings, videos, and trivia, joined by flights the player steers, with points, levels, and badges. Staff write the trails on the site.
 
 **Status: proof of concept.** For testing with fictional data only. It is not ready for real students, and it does not connect to Slate.
 

@@ -2,11 +2,14 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
+import { recordCatch } from "@/components/flight/best-catch";
+import { FlightGame } from "@/components/flight/flight-game";
 import { FormMessage } from "@/components/form-message";
 import { StartMissionButton } from "@/components/start-mission-button";
 import { StopMaterial } from "@/components/stop-material";
 import type { StopState } from "@/components/scene/draw-scene";
 import { PixelScene } from "@/components/scene/pixel-scene";
+import { settingIsOn } from "@/components/scene/use-setting";
 import { useSound } from "@/components/scene/use-sound";
 import type { ActionResult } from "@/server/run-action";
 import type { AttemptResult, AttemptView, Feedback } from "@/lib/game";
@@ -24,6 +27,15 @@ type Props = {
   previewExit?: string;
 };
 
+type Catch = { caught: number; total: number };
+type Flight = { to: number; seed: number };
+
+/** Flights are skipped for anyone who has turned them off, or has asked for less motion. */
+const wantsFlights = () =>
+  !settingIsOn("flights-off") &&
+  !settingIsOn("motion-paused") &&
+  !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 export function QuizGame({ attempt, onAnswer, onFinish, previewExit }: Props) {
   const [answers, setAnswers] = useState(() => attempt.stops.map((stop) => stop.feedback));
   const [index, setIndex] = useState(() => {
@@ -33,6 +45,11 @@ export function QuizGame({ attempt, onAnswer, onFinish, previewExit }: Props) {
   const [materialDone, setMaterialDone] = useState(false);
   const [choice, setChoice] = useState<string | null>(null);
   const [result, setResult] = useState<AttemptResult | null>(null);
+  const [flight, setFlight] = useState<Flight | null>(null);
+  const [flown, setFlown] = useState(0);
+  const [catches, setCatches] = useState<Catch[]>([]);
+  const [lastCatch, setLastCatch] = useState<Catch | null>(null);
+  const [best, setBest] = useState<{ best: number; isNew: boolean } | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const focusTarget = useRef<HTMLHeadingElement>(null);
@@ -48,9 +65,10 @@ export function QuizGame({ attempt, onAnswer, onFinish, previewExit }: Props) {
   const isLast = index === attempt.stops.length - 1;
   const finished = result !== null || attempt.finished;
   const streak = currentStreak(answers);
+  const totalCaught = catches.reduce((sum, { caught }) => sum + caught, 0);
 
   // Move focus with the game so keyboard and screen reader users land on what changed.
-  const moment = finished ? "finished" : `${index}:${feedback ? "feedback" : showQuestion ? "question" : "material"}`;
+  const moment = finished ? "finished" : flight ? "flight" : `${index}:${feedback ? "feedback" : showQuestion ? "question" : "material"}`;
   useEffect(() => {
     if (firstRender.current) firstRender.current = false;
     else if (moment.endsWith("feedback")) focusTarget.current?.focus();
@@ -80,24 +98,56 @@ export function QuizGame({ attempt, onAnswer, onFinish, previewExit }: Props) {
     });
   }
 
+  function arrive(at: number, caught: Catch | null) {
+    setFlight(null);
+    setLastCatch(caught);
+    if (caught) setCatches((previous) => [...previous, caught]);
+    setChoice(null);
+    setMaterialDone(false);
+    setIndex(at);
+  }
+
   function moveOn() {
     setMessage(null);
     if (!isLast) {
-      setChoice(null);
-      setMaterialDone(false);
       sound.play("select");
-      return setIndex(index + 1);
+      if (previewExit || !wantsFlights()) return arrive(index + 1, null);
+      return setFlight({ to: index + 1, seed: Math.floor(Math.random() * 2 ** 32) });
     }
     startTransition(async () => {
       try {
         const response = await onFinish(attempt.id);
         if (!response.ok) return setMessage(response.message);
         sound.play("clear");
+        if (catches.length > 0) setBest(recordCatch(attempt.mission.slug, totalCaught));
         setResult(response.data);
       } catch {
         setMessage("We couldn't reach the server. Check your connection and try again.");
       }
     });
+  }
+
+  if (flight) {
+    return (
+      <div ref={sceneRef}>
+        <FlightGame
+          key={flight.to}
+          leg={flight.to}
+          seed={flight.seed}
+          destination={attempt.stops[flight.to]!.name}
+          explain={flown === 0}
+          headingRef={focusTarget}
+          onLand={(caught) => {
+            setFlown(flown + 1);
+            arrive(flight.to, caught);
+          }}
+          onSkip={() => {
+            setFlown(flown + 1);
+            arrive(flight.to, null);
+          }}
+        />
+      </div>
+    );
   }
 
   return (
@@ -106,7 +156,7 @@ export function QuizGame({ attempt, onAnswer, onFinish, previewExit }: Props) {
         <PixelScene stops={stops} className="h-44 sm:h-72" />
         <div className="absolute inset-x-0 top-0 mx-auto flex max-w-5xl items-start justify-between gap-4 px-4 pt-2 sm:px-5 sm:pt-3">
           <p className="outlined font-game text-2xl leading-none text-white sm:text-3xl">
-            <span className="text-sun">Fish</span> {answers.filter((answer) => answer?.isCorrect).length}/{answers.length}
+            <span className="text-sun">Right</span> {answers.filter((answer) => answer?.isCorrect).length}/{answers.length}
           </p>
           <button
             type="button"
@@ -127,6 +177,7 @@ export function QuizGame({ attempt, onAnswer, onFinish, previewExit }: Props) {
             total={attempt.stops.length}
             result={result}
             previewExit={previewExit}
+            fish={catches.length > 0 ? { caught: totalCaught, best } : null}
           />
         ) : (
           <section key={stop.id} className="panel animate-window p-5 sm:p-7" aria-labelledby="stop-heading">
@@ -137,6 +188,11 @@ export function QuizGame({ attempt, onAnswer, onFinish, previewExit }: Props) {
               </span>
               {streak >= 2 && <span className="bg-sun px-3 py-1 text-black">{streak} in a row</span>}
             </p>
+            {lastCatch && !feedback && (
+              <p className="mt-3 font-game text-2xl leading-none text-good">
+                {lastCatch.caught === 0 ? "No fish this time" : `You caught ${lastCatch.caught} of ${lastCatch.total} fish`}
+              </p>
+            )}
             {hasMaterial && !showQuestion && (
               <>
                 <h1 id="stop-heading" ref={focusTarget} tabIndex={-1} className="mt-4 text-3xl sm:text-4xl">
@@ -244,6 +300,7 @@ function Results({
   total,
   result,
   previewExit,
+  fish,
 }: {
   headingRef: React.Ref<HTMLHeadingElement>;
   mission: AttemptView["mission"];
@@ -252,6 +309,7 @@ function Results({
   /** Null when returning to a game that finished earlier. */
   result: AttemptResult | null;
   previewExit: string | undefined;
+  fish: { caught: number; best: { best: number; isNew: boolean } | null } | null;
 }) {
   return (
     <section className="panel animate-window p-6 text-center sm:p-9">
@@ -261,6 +319,13 @@ function Results({
       <p className="mt-3 text-xl">
         You got {score} of {total} right.
       </p>
+
+      {fish && (
+        <p className="mt-2 text-xl">
+          You caught {fish.caught} fish.{" "}
+          {fish.best && (fish.best.isNew ? "That's your best catch yet!" : `Your best is ${fish.best.best}.`)}
+        </p>
+      )}
 
       {result && result.pointsEarned > 0 && (
         <p className="mt-6 animate-stamp font-game text-5xl leading-none text-white">

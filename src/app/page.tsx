@@ -33,7 +33,7 @@ export default async function TitleScreen() {
       </section>
       <section className="mx-auto max-w-2xl px-5 py-12 text-lg leading-relaxed">
         <p>
-          Fly from nest to nest, answer a question at each one, and catch a fish for every one you get right. You&apos;ll pick
+          Fly from nest to nest, catch fish on the way, and answer a question at each stop. You&apos;ll pick
           up how college really works on the way. Most trails take about three minutes, and there&apos;s no timer.
         </p>
         <p className="mt-4 text-muted">

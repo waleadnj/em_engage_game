@@ -97,6 +97,13 @@ Suggested missions use simple, explainable rules: published, in date, matching s
 - Pixel lettering (Jersey 20, open license) is for headings and short labels. Longer text uses Helvetica, the closest free match to the official Swiss 721.
 - Staff pages use a plain light theme.
 
+### Flights between stops
+
+- After each question, the player can steer the osprey to the next nest for about 15 seconds. `src/components/flight/flight-sim.ts` holds the rules, with no drawing, so they are tested directly. One test searches every choice of controls to confirm that generated courses can be flown without a hit.
+- Flights never affect points, badges, or levels, so reflexes and disabilities give nobody an advantage or disadvantage.
+- Every flight can be skipped, paused, or turned off for good. They never appear for people who pause motion or ask their device for less of it, or in staff previews.
+- Fish counts and the personal best stay in the player's browser. Nothing about flights is sent to the server.
+
 ### CRM boundary
 
 `EnrollmentCrmAdapter` currently reports only whether a CRM is connected. Matching, stage updates, and engagement summaries are added with the approved connector. The MVP ships only `MockEnrollmentCrmAdapter`. Startup fails if any other adapter is configured, so nobody can mistake it for a live connection. A Slate adapter is Phase 5 and needs the approvals in §10. Slate allows only 50 import posts per 5 minutes, so that adapter must send batches in the background. See `slate-integration-plan.md`.

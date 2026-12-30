@@ -18,6 +18,9 @@ async function fillStop(page: Page, number: number, name: string) {
   await stop.getByLabel("Stop name").fill(name);
 }
 
+// Also covers players who ask for less motion: they never see a flight.
+test.use({ contextOptions: { reducedMotion: "reduce" } });
+
 test("a trail goes from writer to publisher to student", async ({ page }) => {
   test.setTimeout(60_000);
   page.on("dialog", (dialog) => dialog.accept());

@@ -18,7 +18,7 @@ export function settingIsOn(key: string) {
 }
 
 /** A switch that starts off and is remembered in this browser only. */
-export function useSetting(key: "sound" | "motion-paused") {
+export function useSetting(key: "sound" | "motion-paused" | "flights-off") {
   const on = useSyncExternalStore(subscribe, () => settingIsOn(key), () => false);
   function set(value: boolean) {
     try {

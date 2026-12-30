@@ -34,6 +34,9 @@ const INK: Record<string, string> = {
   y: PALETTE.yellow,
   s: PALETTE.blue,
   r: PALETTE.royal,
+  n: PALETTE.navy,
+  d: "#6c6f70",
+  o: PALETTE.orange,
 };
 
 export type Sprite = readonly string[];
@@ -120,12 +123,55 @@ export const FISH: Sprite = [
   "k....kk.....",
 ];
 
+/** The same fish in gold, so it stands out against the lake. */
+export const GOLD_FISH: Sprite = FISH.map((row) => row.replaceAll("s", "y").replaceAll("r", "o"));
+
 export const CLOUD: Sprite = [
   "..........wwwwww............",
   "......wwwwwwwwwwww..wwww....",
   "....wwwwwwwwwwwwwwwwwwwwww..",
   "..wwwwwwwwwwwwwwwwwwwwwwwwww",
   "wwwwwwwwwwwwwwwwwwwwwwwwwwww",
+];
+
+export const GULL: readonly [Sprite, Sprite] = [
+  [
+    "......kk......kk....",
+    ".....kggk....kgk....",
+    ".....kgggk..kggk....",
+    "..kkk.kgggkkggk.....",
+    ".kwwwkkwwwwwwwkkkk..",
+    "okwkwwwwwwwwwwwwggk.",
+    ".okkwwwwwwwwwwkkkkk.",
+    "...kkkkkkkkkkk......",
+  ],
+  [
+    "....................",
+    "....................",
+    "....................",
+    "..kkk...............",
+    ".kwwwkkkkkkkkkkkkk..",
+    "okwkwwwgggggwwwwggk.",
+    ".okkwwkgggggkkkkkkk.",
+    "...kkkkgggkgk.......",
+    "......kggk.kk.......",
+    "......kkk...........",
+  ],
+];
+
+export const STORM: Sprite = [
+  "..............ddddddddd.................",
+  "...........dddddddddddddd...............",
+  ".....dddd.dddddddddddddddd...ddddd......",
+  "...dddddddddddddddddddddddddddddddddd...",
+  "..dddddddddddddddddddddddddddddddddddd..",
+  ".dddddddddddddddddddddddddddddddddddddd.",
+  "dddddddddddddddddddddddddddddddddddddddd",
+  "nddddddddddddddddddddddddddddddddddddddn",
+  "nnnddddddnnnnddddddddddnnnnndddddddddnnn",
+  ".nnnnnnnnnnnnnnnnddnnnnnnnnnnnnnnnnnnnn.",
+  "...nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn...",
+  "......nnnnnnn..nnnnnnnnnnnn...nnnnn.....",
 ];
 
 export function drawSprite(ctx: CanvasRenderingContext2D, sprite: Sprite, x: number, y: number) {

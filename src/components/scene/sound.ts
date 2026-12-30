@@ -6,6 +6,8 @@ type Effect = { notes: Note[]; ratio: number; bite: number };
 const EFFECTS = {
   select: { notes: [[660, 0, 0.06]], ratio: 2, bite: 2 },
   correct: { notes: [[523, 0, 0.09], [659, 0.08, 0.09], [784, 0.16, 0.09], [1047, 0.24, 0.22]], ratio: 2, bite: 3 },
+  catch: { notes: [[880, 0, 0.05], [1320, 0.05, 0.1]], ratio: 2, bite: 2 },
+  bump: { notes: [[140, 0, 0.1], [90, 0.07, 0.18]], ratio: 1.4, bite: 7 },
   wrong: { notes: [[220, 0, 0.14], [165, 0.14, 0.26]], ratio: 1, bite: 5 },
   clear: {
     notes: [[392, 0, 0.12], [523, 0.12, 0.12], [659, 0.24, 0.12], [784, 0.36, 0.24], [659, 0.6, 0.12], [784, 0.72, 0.5], [523, 0.72, 0.5]],

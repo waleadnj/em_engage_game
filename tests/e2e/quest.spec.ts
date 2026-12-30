@@ -57,6 +57,13 @@ test("a student registers, plays, earns points once and replays for practice", a
     await answer(page, true, true);
     if (stop === 5) break;
     await page.getByRole("button", { name: "Next stop" }).click();
+    if (stop === 2) {
+      // The first flight explains itself, and can be skipped.
+      await expect(page.getByRole("heading", { name: "Fly to The quad" })).toBeVisible();
+      await expectAccessible(page);
+      await page.getByRole("button", { name: "Skip flight" }).click();
+    }
+    if (stop >= 3) await page.getByRole("button", { name: "Skip flight" }).click();
     await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
   }
   await expect(page.getByText("4 in a row")).toBeVisible();
@@ -83,6 +90,35 @@ test("a student registers, plays, earns points once and replays for practice", a
   await page.goto("/dashboard");
   await expect(page).toHaveURL(/\/sign-in$/);
   expect(problems).toEqual([]);
+});
+
+test("a player flies between stops, then turns flights off", async ({ page }) => {
+  test.setTimeout(60_000);
+  await register(page, "Student");
+  await page.getByRole("link", { name: "Start the trail" }).click();
+  await expect(page.getByLabel("Fly the osprey between stops")).toBeChecked();
+  await page.getByRole("button", { name: "Start the trail" }).click();
+  await answer(page, true);
+  await page.getByRole("button", { name: "Next stop" }).click();
+  await page.getByRole("button", { name: "Take off" }).click();
+
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("heading", { name: "Paused" })).toBeVisible();
+  await page.getByRole("button", { name: "Keep flying" }).click();
+  await page.keyboard.down("ArrowDown");
+  await expect(page.getByText(/You caught \d+ of \d+ fish|No fish this time/)).toBeVisible({ timeout: 25_000 });
+  await page.keyboard.up("ArrowDown");
+  expect(await page.evaluate(() => window.scrollY)).toBeLessThan(100);
+
+  await answer(page, true);
+  await page.getByRole("button", { name: "Next stop" }).click();
+  await page.getByRole("button", { name: "Pause" }).click();
+  await page.getByRole("button", { name: "Turn flights off" }).click();
+  await answer(page, true);
+  await page.getByRole("button", { name: "Next stop" }).click();
+  await expect(page.getByText("Stop 4 of 5")).toBeVisible();
+  await page.goto("/missions/college-know-how");
+  await expect(page.getByLabel("Fly the osprey between stops")).not.toBeChecked();
 });
 
 test("a parent sees only the family trail", async ({ page }) => {
