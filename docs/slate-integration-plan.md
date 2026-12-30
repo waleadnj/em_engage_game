@@ -1,4 +1,4 @@
-# College Quest: Slate integration plan
+# Osprey Quest: Slate integration plan
 
 Status: **future phase (Phase 5). Nothing here is built.** The MVP uses a mock adapter only.
 

@@ -9,7 +9,7 @@ import type { TrailContent } from "@/lib/trail-content";
 export function PreviewGame({ content, picks, exit }: { content: TrailContent; picks: number[]; exit: string }) {
   const score = useRef(0);
   return (
-    <div className="overflow-hidden rounded-2xl border border-line">
+    <div className="game overflow-hidden bg-page font-body text-ink">
       <QuizGame
         attempt={{
           id: "preview",

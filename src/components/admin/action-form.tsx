@@ -34,7 +34,7 @@ export function ActionForm({ action, values = {}, confirm, announce, className, 
       </fieldset>
       <FormMessage message={state && !state.ok ? state.message : null} />
       {announce && (
-        <p role="status" className="font-semibold text-leaf">
+        <p role="status" className="font-semibold text-good">
           {state?.ok && !pending ? state.message : ""}
         </p>
       )}

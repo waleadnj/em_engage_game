@@ -22,8 +22,8 @@ export default async function AdminPage() {
         {totals.map(({ label, value, note }) => (
           <div key={label} className="panel flex flex-col p-5">
             <dt className="font-semibold">{label}</dt>
-            <dd className="font-display text-4xl font-extrabold">{value}</dd>
-            <dd className="mt-1 text-sm text-moss">{note}</dd>
+            <dd className="text-4xl font-bold">{value}</dd>
+            <dd className="mt-1 text-sm text-muted">{note}</dd>
           </div>
         ))}
       </dl>
@@ -31,7 +31,7 @@ export default async function AdminPage() {
       <h2 className="mt-10" id="missions">
         Missions
       </h2>
-      <p className="mt-1 text-moss">Completion rate is people who finished divided by people who started, all time.</p>
+      <p className="mt-1 text-muted">Completion rate is people who finished divided by people who started, all time.</p>
       <div className="panel mt-4 overflow-x-auto" role="region" aria-labelledby="missions" tabIndex={0}>
         <table className="w-full min-w-lg text-left">
           <thead className="border-b border-line text-sm">
@@ -62,7 +62,7 @@ export default async function AdminPage() {
       <h2 className="mt-10">Slate</h2>
       <p className="mt-1">
         <strong>{crmAdapter().describeConnection().label}.</strong>{" "}
-        <span className="text-moss">Application, deposit and enrollment figures are not available.</span>
+        <span className="text-muted">Application, deposit and enrollment figures are not available.</span>
       </p>
     </>
   );

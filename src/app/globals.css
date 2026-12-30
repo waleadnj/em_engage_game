@@ -1,68 +1,136 @@
 @import "tailwindcss";
-@import "@fontsource-variable/bricolage-grotesque";
-@import "@fontsource-variable/instrument-sans";
+@import "@fontsource/jersey-20/latin.css";
+@import "@fontsource/jersey-20/latin-ext.css";
 
-/* Temporary neutral brand: a trail map. Replace these tokens with approved institutional colors. */
+/*
+ * Stockton University palette: stockton.edu/relations/brand-guide/brand-colors.html
+ * Per that guide, never put white text on the blue or yellow, or blue or yellow text on white.
+ * Players get the dark game theme. Staff pages use the light one (.office).
+ */
 @theme {
-  --color-mist: #f1f5f1;
-  --color-paper: #ffffff;
-  --color-pine: #12332b;
-  --color-moss: #45635a;
-  --color-line: #cfdbd3;
-  --color-sage: #dfeae2;
-  --color-blaze: #f4b63f;
-  --color-leaf: #23714f;
-  --color-clay: #a63d25;
-  --font-display: "Bricolage Grotesque Variable", system-ui, sans-serif;
-  --font-body: "Instrument Sans Variable", system-ui, sans-serif;
-  --animate-rise: rise 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
-  @keyframes rise {
-    from { opacity: 0; transform: translateY(10px); }
+  --color-sky: #79bde9;
+  --color-sun: #ffc423;
+  --color-navy: #002a5c;
+  --color-royal: #0069aa;
+  --color-orange: #e36e1e;
+  /* Official text faces are Swiss 721 and Amerigo. Helvetica is Swiss 721's near twin and needs no license. */
+  --font-body: "Swiss 721 BT", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-game: "Jersey 20", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --animate-window: window 180ms steps(4) both;
+  @keyframes window {
+    from { clip-path: inset(48% 0); }
+    to { clip-path: inset(-8px); }
   }
-  --animate-stamp: stamp 460ms cubic-bezier(0.2, 1.5, 0.4, 1) both;
+  --animate-start: start 1.4s steps(1) 3;
+  @keyframes start {
+    70% { opacity: 0; }
+  }
+  --animate-stamp: stamp 280ms steps(5) both;
   @keyframes stamp {
-    from { opacity: 0; transform: scale(1.5) rotate(-10deg); }
+    from { transform: scale(2.2); opacity: 0; }
   }
 }
 
+@theme inline {
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-tint: var(--tint);
+  --color-good: var(--good);
+  --color-bad: var(--bad);
+}
+
 @layer base {
-  body { @apply bg-mist font-body text-pine antialiased; }
-  h1, h2, h3 { @apply font-display text-balance; }
-  h1 { @apply text-3xl font-extrabold tracking-tight sm:text-4xl; }
-  h2 { @apply text-xl font-bold; }
-  :focus-visible { @apply outline-3 outline-offset-3 outline-pine; }
-  .on-pine :focus-visible, .on-pine:focus-visible { @apply outline-blaze; }
+  :root, .game {
+    --page: #002a5c;
+    --surface: #000000;
+    --ink: #ffffff;
+    --muted: #c3dff3;
+    --line: #0069aa;
+    --tint: #00356f;
+    --good: #d5e03c;
+    --bad: #fba25e;
+  }
+  .office {
+    --page: #f3f7fa;
+    --surface: #ffffff;
+    --ink: #000000;
+    --muted: #4c5257;
+    --line: #c9d3da;
+    --tint: #dcecf7;
+    --good: #0069aa;
+    --bad: #822433;
+  }
+  body { @apply bg-page font-body text-ink antialiased; }
+  .office { @apply bg-page font-body text-ink; }
+  h1, h2, h3 { @apply font-game leading-none text-balance; }
+  h1 { @apply text-4xl sm:text-5xl; }
+  h2 { @apply text-2xl sm:text-3xl; }
+  .office :is(h1, h2, h3) { @apply font-body leading-tight font-bold tracking-tight; }
+  .office h1 { @apply text-3xl; }
+  .office h2 { @apply text-xl; }
+  :focus-visible { @apply outline-3 outline-offset-4 outline-sun; }
+  .office :focus-visible { @apply outline-royal; }
   /* Focused by script so that screen readers follow along. Not a control. */
   [tabindex="-1"]:focus-visible { outline: none; }
 }
 
 @layer components {
-  .btn {
-    @apply inline-flex min-h-12 cursor-pointer items-center justify-center rounded-lg bg-blaze px-6 py-2.5
-      font-semibold text-pine transition-colors hover:bg-[#ffc95f] disabled:cursor-not-allowed disabled:opacity-55;
+  .pixelated { image-rendering: pixelated; }
+
+  /* A console dialogue window: square corners with one pixel notched out. */
+  .panel { @apply bg-surface; box-shadow: 0 -4px var(--ink), 0 4px var(--ink), -4px 0 var(--ink), 4px 0 var(--ink); margin-inline: 4px; }
+  .office .panel { @apply rounded-md border border-line; box-shadow: none; margin-inline: 0; }
+
+  .btn, .btn-quiet {
+    @apply inline-flex min-h-12 cursor-pointer items-center justify-center px-6 py-2 font-game text-2xl leading-none
+      disabled:cursor-not-allowed disabled:opacity-50;
   }
-  .btn-quiet {
-    @apply inline-flex min-h-12 cursor-pointer items-center justify-center rounded-lg border border-moss px-6 py-2.5
-      font-semibold transition-colors hover:bg-sage
-      disabled:cursor-not-allowed disabled:opacity-45;
-  }
+  .btn { @apply bg-sun text-black hover:bg-white; box-shadow: inset 0 -4px #ce8e00, inset 0 4px #ecdfa8; }
+  .btn:active { box-shadow: inset 0 4px #ce8e00; }
+  .btn-quiet { @apply border-3 border-ink text-ink hover:bg-tint; }
+  .office :is(.btn, .btn-quiet) { @apply rounded-md font-body text-base font-semibold; box-shadow: none; }
+  .office .btn-quiet { @apply border border-muted; }
+  .office .btn:hover { @apply bg-sky; }
   .btn-small {
-    @apply inline-flex min-h-9 cursor-pointer items-center justify-center rounded-md border border-moss px-3 text-sm
-      font-semibold hover:bg-sage disabled:cursor-not-allowed disabled:opacity-45;
+    @apply inline-flex min-h-9 cursor-pointer items-center justify-center rounded-md border border-muted px-3 text-sm
+      font-semibold hover:bg-tint disabled:cursor-not-allowed disabled:opacity-45;
   }
-  .link { @apply font-semibold underline decoration-blaze decoration-2 underline-offset-4 hover:decoration-pine; }
-  .panel { @apply rounded-2xl border border-line bg-paper; }
-  .input {
-    @apply min-h-12 w-full rounded-lg border border-moss bg-paper px-3.5 text-base;
-  }
+  .link { @apply font-semibold underline decoration-sun decoration-2 underline-offset-4 hover:decoration-current; }
+  .office .link { @apply decoration-royal; }
+  .input { @apply min-h-12 w-full border-3 border-sky bg-white px-3.5 text-base text-black; }
+  .office .input { @apply rounded-md border border-muted; }
+
+  /* A menu row with a cursor. The real radio or checkbox is still there for keyboards and screen readers. */
   .choice {
-    @apply flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border-2 border-line bg-paper px-4 py-3
-      transition-colors hover:border-moss has-checked:border-pine has-checked:bg-sage
-      has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-pine;
+    @apply relative flex min-h-13 cursor-pointer items-center gap-3 border-3 border-line bg-tint py-2.5 pr-4 pl-11
+      text-lg leading-snug hover:border-sky
+      has-checked:border-sun has-checked:bg-sun has-checked:text-black
+      has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-white;
   }
-  .choice input { @apply size-5 shrink-0 accent-pine outline-none; }
+  .choice input { @apply absolute inset-0 cursor-[inherit] opacity-0; }
+  .choice::before { @apply absolute left-4 hidden h-4 w-3 bg-current; content: ""; clip-path: polygon(0 0, 34% 0, 34% 17%, 67% 17%, 67% 34%, 100% 34%, 100% 66%, 67% 66%, 67% 83%, 34% 83%, 34% 100%, 0 100%); }
+  .choice:hover::before, .choice:has(:checked)::before, .choice:has(:focus-visible)::before { @apply block; }
+  .choice.is-right { @apply border-good bg-black text-white; }
+  .choice.is-missed { @apply border-bad bg-black text-white; }
+
+  /* Title lettering: yellow into orange, with a hard outline and drop. */
+  .logotype {
+    @apply font-game leading-none;
+    background: linear-gradient(#fff 34%, #ffc423 34% 58%, #fba25e 58% 68%, #e36e1e 68%);
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(4px 0 #000) drop-shadow(-4px 0 #000) drop-shadow(0 4px #000) drop-shadow(0 -4px #000) drop-shadow(0 6px #002a5c);
+  }
+  .outlined { text-shadow: 2px 0 #000, -2px 0 #000, 0 2px #000, 0 -2px #000, 2px 2px #000, -2px 2px #000, 2px -2px #000, -2px -2px #000; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  *, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+@media (forced-colors: active) {
+  .logotype { color: CanvasText; background: none; filter: none; }
+  .choice:has(:checked) { outline: 3px solid Highlight; }
 }

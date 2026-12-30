@@ -57,7 +57,7 @@ function Field({ label, hint, name, ...input }: { label: string; hint?: string; 
         {label}
       </label>
       {hint && (
-        <p id={`${name}-hint`} className="text-sm text-moss">
+        <p id={`${name}-hint`} className="text-sm text-muted">
           {hint}
         </p>
       )}

@@ -14,9 +14,9 @@ export default async function AdminLayout({ children }: { children: ReactNode })
     can(actor, "people:manage") && { href: "/admin/people", label: "People" },
   ].filter((link) => link !== false);
   return (
-    <>
+    <div className="office min-h-full">
       <AdminNav links={links} />
       <div className="mx-auto max-w-5xl px-5 py-10">{children}</div>
-    </>
+    </div>
   );
 }

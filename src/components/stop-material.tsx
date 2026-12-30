@@ -26,7 +26,7 @@ export function StopMaterial({ stop }: { stop: Pick<StopView, "name" | "reading"
 function Prose({ text }: { text: string }) {
   const blocks = text.trim().split(/\n\s*\n/);
   return (
-    <div className="grid gap-4 leading-relaxed">
+    <div className="grid gap-4 text-lg leading-relaxed">
       {blocks.map((block, index) => {
         const lines = block.split("\n").map((line) => line.trim());
         return lines.every((line) => line.startsWith("- ")) ? (
@@ -53,18 +53,18 @@ function VideoPlayer({ video, title }: { video: Video; title: string }) {
       <iframe
         src={video.embedUrl}
         title={`Video: ${title}`}
-        className="aspect-video w-full rounded-lg bg-pine"
+        className="aspect-video w-full bg-black"
         allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
         allowFullScreen
       />
     );
   }
   return (
-    <div className="on-pine grid aspect-video w-full place-content-center justify-items-center gap-3 rounded-lg bg-pine p-5 text-center text-white">
+    <div className=" grid aspect-video w-full place-content-center justify-items-center gap-3 bg-royal p-5 text-center text-white">
       <button className="btn" onClick={() => setPlaying(true)}>
         Play video
       </button>
-      <p className="max-w-xs text-sm text-sage">
+      <p className="max-w-xs text-sm text-white">
         This plays from {video.provider}, which may collect information about your visit.
       </p>
     </div>

@@ -1,5 +1,5 @@
 {
-  "name": "college-quest",
+  "name": "osprey-quest",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -19,8 +19,7 @@
     "admin:grant": "tsx scripts/grant-role.ts"
   },
   "dependencies": {
-    "@fontsource-variable/bricolage-grotesque": "^6.0.2",
-    "@fontsource-variable/instrument-sans": "^6.0.0",
+    "@fontsource/jersey-20": "^6.0.0",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "better-auth": "^1.7.32",

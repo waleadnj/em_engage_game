@@ -105,14 +105,14 @@ export function TrailEditor({ trail, stages }: { trail: TrailForEditing; stages:
   return (
     <div className="pb-28">
       <h1>{content.title.trim() || "Untitled trail"}</h1>
-      <p className="mt-2 text-moss">
+      <p className="mt-2 text-muted">
         {trail.visibility === "PUBLISHED" && "Live. Your changes stay private until they're published."}
         {trail.visibility === "ARCHIVED" && "Hidden from players. Publishing makes it live again."}
         {trail.visibility === "DRAFT" && "Not published yet. Only staff can see it."}
         {openStatus === "IN_REVIEW" && " Waiting for review. Saving a change takes it out of review."}
       </p>
       {trail.reviewNote && openStatus === "DRAFT" && (
-        <p className="mt-4 rounded-lg border-2 border-blaze bg-paper px-4 py-3">
+        <p className="mt-4 rounded-lg border-2 border-sun bg-surface px-4 py-3">
           <strong>Sent back with a note:</strong> {trail.reviewNote}
         </p>
       )}
@@ -241,7 +241,7 @@ export function TrailEditor({ trail, stages }: { trail: TrailForEditing; stages:
         {problems.length > 0 && <ProblemList problems={problems} />}
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 border-t border-line bg-paper px-5 py-3">
+      <div className="fixed inset-x-0 bottom-0 border-t border-line bg-surface px-5 py-3">
         <div className="mx-auto grid max-w-5xl gap-2">
           <FormMessage message={message} />
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
@@ -282,7 +282,7 @@ export function TrailEditor({ trail, stages }: { trail: TrailForEditing; stages:
             {revision > 0 && (
               <button
                 type="button"
-                className="min-h-11 cursor-pointer px-2 font-semibold text-clay underline underline-offset-4"
+                className="min-h-11 cursor-pointer px-2 font-semibold text-bad underline underline-offset-4"
                 disabled={busy}
                 onClick={() => {
                   const question =
@@ -300,7 +300,7 @@ export function TrailEditor({ trail, stages }: { trail: TrailForEditing; stages:
                 {trail.visibility === "DRAFT" ? "Delete trail" : "Discard changes"}
               </button>
             )}
-            <p role="status" className="text-sm font-semibold text-moss">
+            <p role="status" className="text-sm font-semibold text-muted">
               {status || (dirty ? "Unsaved changes" : "")}
             </p>
             {!dirty && (
@@ -337,7 +337,7 @@ function StopFields({ stop, onChange }: { stop: TrailStop; onChange: (patch: Par
         max={300}
         onChange={(videoUrl) => onChange({ videoUrl })}
       />
-      {videoProblem && <p className="font-medium text-clay">That doesn&apos;t look like an https link to a YouTube or Vimeo video.</p>}
+      {videoProblem && <p className="font-medium text-bad">That doesn&apos;t look like an https link to a YouTube or Vimeo video.</p>}
       {(stop.videoUrl.trim() || stop.transcript) && (
         <Text
           label="Video transcript"
@@ -367,7 +367,7 @@ function StopFields({ stop, onChange }: { stop: TrailStop; onChange: (patch: Par
           <button type="button" className="btn-small" onClick={() => onChange({ questions: [...stop.questions, newQuestion()] })}>
             Add another question
           </button>
-          <p className="mt-1.5 text-sm text-moss">With more than one, each game picks one at random.</p>
+          <p className="mt-1.5 text-sm text-muted">With more than one, each game picks one at random.</p>
         </div>
       )}
     </>
@@ -380,14 +380,14 @@ function QuestionFields({ question, onChange }: { question: TrailQuestion; onCha
       <Text label="Question text" value={question.text} max={LIMITS.question} rows={2} onChange={(text) => onChange({ text })} />
       <fieldset>
         <legend className="font-semibold">Answers</legend>
-        <p className="text-sm text-moss">Select the correct one. Players see them in a random order.</p>
+        <p className="text-sm text-muted">Select the correct one. Players see them in a random order.</p>
         <ul className="mt-2 grid gap-2">
           {question.options.map((option, index) => (
             <li key={option.id} className="flex items-center gap-3">
               <input
                 type="radio"
                 name={`correct-${question.id}`}
-                className="size-5 shrink-0 accent-pine"
+                className="size-5 shrink-0 accent-royal"
                 aria-label={`Answer ${index + 1} is correct`}
                 checked={question.correctOptionId === option.id}
                 onChange={() => onChange({ correctOptionId: option.id })}
@@ -481,10 +481,10 @@ function Text({
   return (
     <label className="block">
       <span className="font-semibold">{label}</span>
-      {hint && <span className="block text-sm text-moss">{hint}</span>}
+      {hint && <span className="block text-sm text-muted">{hint}</span>}
       {rows ? <textarea rows={rows} {...shared} /> : <input {...shared} />}
       {value.length > max * 0.8 && (
-        <span className="block text-right text-sm text-moss">
+        <span className="block text-right text-sm text-muted">
           {value.length} of {max}
         </span>
       )}
@@ -496,7 +496,7 @@ function Whole({ label, hint, value, max, onChange }: { label: string; hint: str
   return (
     <label className="block">
       <span className="font-semibold">{label}</span>
-      <span className="block text-sm text-moss">{hint}</span>
+      <span className="block text-sm text-muted">{hint}</span>
       <input
         className="input mt-1.5"
         inputMode="numeric"
@@ -522,7 +522,7 @@ function Check({
 }) {
   return (
     <label className="flex min-h-11 cursor-pointer items-center gap-2.5">
-      <input type={type} name={name} className="size-5 accent-pine" checked={checked} onChange={(event) => onChange(event.target.checked)} />
+      <input type={type} name={name} className="size-5 accent-royal" checked={checked} onChange={(event) => onChange(event.target.checked)} />
       {label}
     </label>
   );

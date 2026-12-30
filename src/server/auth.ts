@@ -11,7 +11,7 @@ import { emailAdapter } from "@/server/integrations/email";
 function createAuth() {
   const env = config();
   return betterAuth({
-    appName: "College Quest",
+    appName: "Osprey Quest",
     baseURL: env.APP_URL,
     secret: env.BETTER_AUTH_SECRET,
     // GitHub Codespaces can report the page's address as localhost. See next.config.ts.
@@ -37,7 +37,7 @@ function createAuth() {
       sendOnSignIn: true,
       autoSignInAfterVerification: true,
       sendVerificationEmail: async ({ user, url }) => {
-        await emailAdapter().send({ to: user.email, subject: "Confirm your email for College Quest", url });
+        await emailAdapter().send({ to: user.email, subject: "Confirm your email for Osprey Quest", url });
       },
     },
     session: {

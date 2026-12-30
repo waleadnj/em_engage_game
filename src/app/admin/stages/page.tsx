@@ -16,7 +16,7 @@ export default async function StagesPage() {
   return (
     <>
       <h1>Enrollment stages</h1>
-      <p className="mt-2 max-w-prose text-moss">
+      <p className="mt-2 max-w-prose text-muted">
         A student&apos;s stage decides which trails they see. New students start in the first stage. An administrator can move a
         student on the People page.
       </p>
@@ -28,7 +28,7 @@ export default async function StagesPage() {
                 <h2>
                   {index + 1}. {stage.name}
                 </h2>
-                <p className="text-sm text-moss">
+                <p className="text-sm text-muted">
                   {plural(stage.studentCount, "student")}, {plural(stage.trailCount, "trail")}
                 </p>
               </div>

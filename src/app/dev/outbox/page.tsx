@@ -16,7 +16,7 @@ export default async function OutboxPage() {
         {emails.map((email) => (
           <li key={email.id} className="panel p-5">
             <p className="font-semibold">{email.subject}</p>
-            <p className="break-all text-sm text-moss">To {email.to}</p>
+            <p className="break-all text-sm text-muted">To {email.to}</p>
             <a href={email.url} className="link mt-2 inline-block">
               Confirm {email.to}
             </a>

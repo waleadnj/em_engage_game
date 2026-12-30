@@ -5,7 +5,9 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { FormMessage } from "@/components/form-message";
 import { StartMissionButton } from "@/components/start-mission-button";
 import { StopMaterial } from "@/components/stop-material";
-import { TrailMap, type StopState } from "@/components/trail-map";
+import type { StopState } from "@/components/scene/draw-scene";
+import { PixelScene } from "@/components/scene/pixel-scene";
+import { useSound } from "@/components/scene/use-sound";
 import type { ActionResult } from "@/server/run-action";
 import type { AttemptResult, AttemptView, Feedback } from "@/lib/game";
 
@@ -34,7 +36,9 @@ export function QuizGame({ attempt, onAnswer, onFinish, previewExit }: Props) {
   const [message, setMessage] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const focusTarget = useRef<HTMLHeadingElement>(null);
+  const sceneRef = useRef<HTMLDivElement>(null);
   const firstRender = useRef(true);
+  const sound = useSound();
 
   const stop = attempt.stops[index]!;
   const { question } = stop;
@@ -49,7 +53,12 @@ export function QuizGame({ attempt, onAnswer, onFinish, previewExit }: Props) {
   const moment = finished ? "finished" : `${index}:${feedback ? "feedback" : showQuestion ? "question" : "material"}`;
   useEffect(() => {
     if (firstRender.current) firstRender.current = false;
-    else focusTarget.current?.focus();
+    else if (moment.endsWith("feedback")) focusTarget.current?.focus();
+    else {
+      // Show the scene from the top so the flight to the next nest isn't missed.
+      focusTarget.current?.focus({ preventScroll: true });
+      sceneRef.current?.scrollIntoView();
+    }
   }, [moment]);
 
   const stops: StopState[] = answers.map((answer, i) =>
@@ -63,6 +72,7 @@ export function QuizGame({ attempt, onAnswer, onFinish, previewExit }: Props) {
       try {
         const response = await onAnswer({ attemptId: attempt.id, questionId: question.id, optionId: choice });
         if (!response.ok) return setMessage(response.message);
+        sound.play(response.data.isCorrect ? "correct" : "wrong");
         setAnswers((previous) => previous.map((answer, i) => (i === index ? response.data : answer)));
       } catch {
         setMessage("We couldn't reach the server. Check your connection and try again.");
@@ -75,13 +85,15 @@ export function QuizGame({ attempt, onAnswer, onFinish, previewExit }: Props) {
     if (!isLast) {
       setChoice(null);
       setMaterialDone(false);
+      sound.play("select");
       return setIndex(index + 1);
     }
     startTransition(async () => {
       try {
         const response = await onFinish(attempt.id);
-        if (response.ok) setResult(response.data);
-        else setMessage(response.message);
+        if (!response.ok) return setMessage(response.message);
+        sound.play("clear");
+        setResult(response.data);
       } catch {
         setMessage("We couldn't reach the server. Check your connection and try again.");
       }
@@ -90,12 +102,23 @@ export function QuizGame({ attempt, onAnswer, onFinish, previewExit }: Props) {
 
   return (
     <>
-      <div className="bg-pine pb-14">
-        <div className="mx-auto max-w-3xl px-3 pt-2 sm:px-5">
-          <TrailMap stops={stops} names={attempt.stops.map((s) => s.name)} />
+      <div ref={sceneRef} className="relative">
+        <PixelScene stops={stops} className="h-44 sm:h-72" />
+        <div className="absolute inset-x-0 top-0 mx-auto flex max-w-5xl items-start justify-between gap-4 px-4 pt-2 sm:px-5 sm:pt-3">
+          <p className="outlined font-game text-2xl leading-none text-white sm:text-3xl">
+            <span className="text-sun">Fish</span> {answers.filter((answer) => answer?.isCorrect).length}/{answers.length}
+          </p>
+          <button
+            type="button"
+            aria-pressed={sound.on}
+            onClick={sound.toggle}
+            className="outlined -mt-2 min-h-11 cursor-pointer px-2 font-game text-2xl leading-none text-white hover:text-sun sm:text-3xl"
+          >
+            Sound <span aria-hidden="true">{sound.on ? "on" : "off"}</span>
+          </button>
         </div>
       </div>
-      <div className="mx-auto -mt-10 max-w-2xl px-5 pb-16">
+      <div className="mx-auto max-w-3xl px-4 pt-6 pb-16 sm:pt-8">
         {finished ? (
           <Results
             headingRef={focusTarget}
@@ -106,17 +129,17 @@ export function QuizGame({ attempt, onAnswer, onFinish, previewExit }: Props) {
             previewExit={previewExit}
           />
         ) : (
-          <section key={stop.id} className="panel animate-rise p-5 sm:p-8" aria-labelledby="stop-heading">
-            <p className="flex flex-wrap justify-between gap-2 text-sm font-semibold text-moss">
+          <section key={stop.id} className="panel animate-window p-5 sm:p-7" aria-labelledby="stop-heading">
+            <p className="flex flex-wrap items-center justify-between gap-2 font-game text-2xl leading-none text-sky">
               <span>
                 Stop {index + 1} of {attempt.stops.length}: {stop.name}
                 {attempt.practice && ", practice run"}
               </span>
-              {streak >= 2 && <span className="rounded-full bg-blaze px-3 py-0.5 text-pine">{streak} in a row</span>}
+              {streak >= 2 && <span className="bg-sun px-3 py-1 text-black">{streak} in a row</span>}
             </p>
             {hasMaterial && !showQuestion && (
               <>
-                <h1 id="stop-heading" ref={focusTarget} tabIndex={-1} className="mt-3 text-2xl sm:text-3xl">
+                <h1 id="stop-heading" ref={focusTarget} tabIndex={-1} className="mt-4 text-3xl sm:text-4xl">
                   {stop.name}
                 </h1>
                 <StopMaterial stop={stop} />
@@ -127,7 +150,7 @@ export function QuizGame({ attempt, onAnswer, onFinish, previewExit }: Props) {
             )}
             {showQuestion && (
               <>
-            <h1 id="stop-heading" ref={feedback ? undefined : focusTarget} tabIndex={-1} className="mt-3 text-2xl sm:text-3xl">
+            <h1 id="stop-heading" ref={feedback ? undefined : focusTarget} tabIndex={-1} className="mt-4 text-3xl sm:text-4xl">
               {question.text}
             </h1>
             {hasMaterial && (
@@ -159,11 +182,11 @@ export function QuizGame({ attempt, onAnswer, onFinish, previewExit }: Props) {
               </fieldset>
 
               {feedback && (
-                <div className="animate-rise border-t border-line pt-5">
-                  <h2 ref={focusTarget} tabIndex={-1} className={feedback.isCorrect ? "text-leaf" : "text-clay"}>
+                <div className="border-t-3 border-line pt-5">
+                  <h2 ref={focusTarget} tabIndex={-1} className={feedback.isCorrect ? "text-good" : "text-bad"}>
                     {feedback.isCorrect ? "That's right!" : "Not quite. Now you know."}
                   </h2>
-                  <p className="mt-1.5 leading-relaxed">{feedback.explanation}</p>
+                  <p className="mt-2 text-lg leading-relaxed">{feedback.explanation}</p>
                 </div>
               )}
 
@@ -194,13 +217,15 @@ function Choice({
 }) {
   const isAnswer = feedback?.correctOptionId === option.id;
   const missed = feedback !== null && checked && !isAnswer;
-  const tone = isAnswer ? "border-leaf! bg-sage!" : missed ? "border-clay! bg-paper!" : "";
+  const tone = isAnswer ? "is-right" : missed ? "is-missed" : "";
   return (
     <label className={`choice ${tone} ${feedback ? "cursor-default" : ""}`}>
       <input type="radio" name="answer" value={option.id} checked={checked} onChange={onSelect} />
-      <span className="flex-1 leading-snug">{option.text}</span>
-      {isAnswer && <span className="text-sm font-bold text-leaf">Correct answer</span>}
-      {missed && <span className="text-sm font-bold text-clay">Your answer</span>}
+      <span className="flex-1 leading-snug">
+        {option.text}
+        {isAnswer && <span className="mt-1.5 block font-game text-xl leading-none text-good">Correct answer</span>}
+        {missed && <span className="mt-1.5 block font-game text-xl leading-none text-bad">Your answer</span>}
+      </span>
     </label>
   );
 }
@@ -229,16 +254,16 @@ function Results({
   previewExit: string | undefined;
 }) {
   return (
-    <section className="panel animate-rise p-6 text-center sm:p-10">
-      <h1 ref={headingRef} tabIndex={-1}>
+    <section className="panel animate-window p-6 text-center sm:p-9">
+      <h1 ref={headingRef} tabIndex={-1} className="text-5xl text-sun sm:text-6xl">
         {headline(score, total)}
       </h1>
-      <p className="mt-2 text-lg text-moss">
+      <p className="mt-3 text-xl">
         You got {score} of {total} right.
       </p>
 
       {result && result.pointsEarned > 0 && (
-        <p className="mx-auto mt-6 w-fit animate-stamp rounded-2xl bg-pine px-7 py-4 font-display text-3xl font-extrabold text-blaze">
+        <p className="mt-6 animate-stamp font-game text-5xl leading-none text-white">
           +{result.pointsEarned} points
         </p>
       )}
@@ -248,14 +273,14 @@ function Results({
       {result && (result.newLevel || result.newBadges.length > 0) && (
         <ul className="mt-6 grid gap-3 text-left">
           {result.newLevel && (
-            <li className="rounded-xl bg-sage px-5 py-4">
-              <strong className="font-display text-lg">Level up: {result.newLevel}</strong>
+            <li className="bg-tint px-5 py-4">
+              <strong className="font-game text-2xl leading-none font-normal text-sun">Level up: {result.newLevel}</strong>
             </li>
           )}
           {result.newBadges.map((badge) => (
-            <li key={badge.name} className="rounded-xl bg-sage px-5 py-4">
-              <strong className="font-display text-lg">New badge: {badge.name}</strong>
-              <span className="block text-moss">{badge.description}</span>
+            <li key={badge.name} className="bg-tint px-5 py-4">
+              <strong className="font-game text-2xl leading-none font-normal text-sun">New badge: {badge.name}</strong>
+              <span className="mt-1 block">{badge.description}</span>
             </li>
           ))}
         </ul>

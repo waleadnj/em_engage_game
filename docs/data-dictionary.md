@@ -1,4 +1,4 @@
-# College Quest: data dictionary
+# Osprey Quest: data dictionary
 
 `prisma/schema.prisma` is the authority for what exists today. This page also describes entities planned for later phases.
 

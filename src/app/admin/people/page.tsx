@@ -25,15 +25,15 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
   return (
     <>
       <h1>People</h1>
-      <ul className="mt-3 grid max-w-prose gap-1 text-moss">
+      <ul className="mt-3 grid max-w-prose gap-1 text-muted">
         <li>
-          <strong className="text-pine">Writers</strong> create and edit trails, then send them for review.
+          <strong className="text-ink">Writers</strong> create and edit trails, then send them for review.
         </li>
         <li>
-          <strong className="text-pine">Publishers</strong> also approve and publish trails, and edit stages.
+          <strong className="text-ink">Publishers</strong> also approve and publish trails, and edit stages.
         </li>
         <li>
-          <strong className="text-pine">Administrators</strong> also manage people.
+          <strong className="text-ink">Administrators</strong> also manage people.
         </li>
       </ul>
 
@@ -44,7 +44,7 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
             <label htmlFor="email" className="font-semibold">
               Email
             </label>
-            <p id="email-hint" className="text-sm text-moss">
+            <p id="email-hint" className="text-sm text-muted">
               They need to create an account and confirm their email first.
             </p>
             <input id="email" name="email" type="email" required className="input mt-1.5" defaultValue={email} aria-describedby="email-hint" />
@@ -108,7 +108,7 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
         {staff.map((member) => (
           <li key={member.id} className="flex flex-wrap justify-between gap-x-6 gap-y-1 px-5 py-3">
             <span>
-              <strong>{member.name}</strong> <span className="text-moss">{member.email}</span>
+              <strong>{member.name}</strong> <span className="text-muted">{member.email}</span>
             </span>
             <span>{ROLE_LABELS[member.role]}</span>
           </li>

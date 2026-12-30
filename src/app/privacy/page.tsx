@@ -5,7 +5,7 @@ export const metadata = { title: "Privacy" };
 export default function PrivacyPage() {
   return (
     <NarrowPage title="Privacy notice">
-      <p className="rounded-lg bg-sage px-4 py-3">
+      <p className="bg-tint px-4 py-3">
         Sample text for testing. The institution must replace it with an approved notice before real students take part.
       </p>
       <h2>What we save</h2>

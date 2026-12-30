@@ -1,7 +1,7 @@
-# College Quest: architecture and plan
+# Osprey Quest: architecture and plan
 
 Status: **The proof of concept is approved. The content editor, moved forward from Phase 3, is built and waiting for review.**
-Source of truth for requirements: the College Quest build specification ("the spec"). Section references (§) point to it.
+Source of truth for requirements: the build specification (written under the working name College Quest) ("the spec"). Section references (§) point to it.
 
 ## 1. What was found
 
@@ -89,6 +89,14 @@ A unique idempotency key on the ledger is a second barrier if application code h
 
 Suggested missions use simple, explainable rules: published, in date, matching stage, prerequisites met, not completed, then ordered by matching interests. No predictive scoring.
 
+### Look and feel
+
+- The game world is drawn in code on a small canvas (`src/components/scene`) and scaled up by whole numbers, in the style of early-1990s consoles. It uses Stockton's published palette.
+- The osprey is original art. Stockton's logo, "S" symbol, and athletics marks must not be recreated or altered, so none are used.
+- Everything the scene shows is also in text. Motion can be paused and follows the reduced-motion setting. Sound is off until turned on.
+- Pixel lettering (Jersey 20, open license) is for headings and short labels. Longer text uses Helvetica, the closest free match to the official Swiss 721.
+- Staff pages use a plain light theme.
+
 ### CRM boundary
 
 `EnrollmentCrmAdapter` currently reports only whether a CRM is connected. Matching, stage updates, and engagement summaries are added with the approved connector. The MVP ships only `MockEnrollmentCrmAdapter`. Startup fails if any other adapter is configured, so nobody can mistake it for a live connection. A Slate adapter is Phase 5 and needs the approvals in §10. Slate allows only 50 import posts per 5 minutes, so that adapter must send batches in the background. See `slate-integration-plan.md`.
@@ -118,7 +126,7 @@ The proof of concept takes one mission forward from Phase 2 so the game itself c
 | 4 | The ledger is immutable, but users can request deletion | Remove identity, keep de-identified ledger rows; the institution must confirm |
 | 5 | Parent screens are §7, but the MVP flows in §14 omit parents | Parent role and separation in Phase 1; one sample parent mission; fuller experience in Phase 5 |
 | 6 | Explore content and events have screens but no admin flow in §14 | Basic editing in Phase 3 |
-| 7 | "Future Osprey" is a sample level name (§5.3) | Use a neutral placeholder until approved |
+| 7 | "Osprey" uses the institution's mascot, which §5.3 allows only with approval | The game is named Osprey Quest at the project owner's request. Confirm approval of the name and any mascot art before launch |
 
 ## 6. Assumptions
 

@@ -1,4 +1,4 @@
-# College Quest: event taxonomy
+# Osprey Quest: event taxonomy
 
 Events are stored in the app's own database. Each holds an internal user ID, a time, and at most one related item. No answers, contact details, or third-party trackers.
 

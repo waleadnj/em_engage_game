@@ -5,11 +5,11 @@ import { SiteHeader } from "@/components/site-header";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "College Quest", template: "%s | College Quest" },
-  description: "Explore college life one short trail at a time.",
+  title: { default: "Osprey Quest", template: "%s | Osprey Quest" },
+  description: "Fly from nest to nest and find out how college works.",
   robots: { index: false, follow: false },
 };
-export const viewport: Viewport = { themeColor: "#12332b" };
+export const viewport: Viewport = { themeColor: "#000000" };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   // Pages must be rendered per request for the security nonce to match.
@@ -17,14 +17,14 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html lang="en">
       <body className="flex min-h-dvh flex-col">
-        <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-10 focus:bg-blaze focus:p-3">
+        <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-10 focus:bg-sun focus:p-3 focus:text-black">
           Skip to content
         </a>
         <SiteHeader />
         <main id="main" className="flex-1">
           {children}
         </main>
-        <footer className="border-t border-line py-6 text-sm text-moss">
+        <footer className="bg-black py-6 text-sm text-muted">
           <div className="mx-auto flex max-w-5xl flex-wrap justify-between gap-x-8 px-5 gap-y-2">
             <p>Sample content for testing. Playing never affects admission, scholarships or aid.</p>
             <a className="link" href="/privacy">

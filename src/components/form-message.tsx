@@ -2,7 +2,7 @@
 export function FormMessage({ message }: { message?: string | null | undefined }) {
   return (
     <div role="alert">
-      {message && <p className="rounded-lg border-2 border-clay bg-paper px-4 py-3 font-medium text-clay">{message}</p>}
+      {message && <p className="border-3 border-bad bg-surface px-4 py-3 font-medium text-bad">{message}</p>}
     </div>
   );
 }

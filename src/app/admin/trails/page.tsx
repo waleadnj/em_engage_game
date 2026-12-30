@@ -29,10 +29,10 @@ export default async function TrailsPage({ searchParams }: { searchParams: Promi
           <button className="btn">New trail</button>
         </ActionForm>
       </div>
-      <p role="status" className="mt-2 font-semibold text-leaf">
+      <p role="status" className="mt-2 font-semibold text-good">
         {(done && DONE[done]) || ""}
       </p>
-      <p className="mt-1 text-moss">Players see live trails in this order, if the trail is meant for them and their stage.</p>
+      <p className="mt-1 text-muted">Players see live trails in this order, if the trail is meant for them and their stage.</p>
       {trails.length === 0 && <p className="mt-6">No trails yet. Create the first one.</p>}
       <ul className="mt-6 grid gap-3">
         {trails.map((trail, index) => {
@@ -45,7 +45,7 @@ export default async function TrailsPage({ searchParams }: { searchParams: Promi
                     {trail.title}
                   </Link>
                 </h2>
-                <p className="mt-1 text-sm text-moss">
+                <p className="mt-1 text-sm text-muted">
                   {trail.audience === "PARENT" ? "Parents and guardians" : `Students: ${names.join(", ") || "no stage chosen"}`}
                 </p>
                 <p className="mt-1 text-sm font-semibold">

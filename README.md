@@ -1,4 +1,4 @@
-# College Quest
+# Osprey Quest
 
 A college exploration game for prospective students: short trails of readings, videos, and trivia with points, levels, and badges. Staff write the trails on the site.
 
@@ -9,7 +9,7 @@ A college exploration game for prospective students: short trails of readings, v
 Nothing to install. You need a GitHub account with access to this repository.
 
 1. Choose **Code**, then **Codespaces**, then **Create codespace**.
-2. Wait for the terminal at the bottom to say `College Quest is ready`. The first start takes a few minutes.
+2. Wait for the terminal at the bottom to say `Osprey Quest is ready`. The first start takes a few minutes.
 3. Open the link it shows. Only you can open it while you're signed in to GitHub.
 
 Sample accounts are listed in the next section. Confirmation emails appear at `/dev/outbox` on the same site.

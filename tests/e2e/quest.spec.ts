@@ -29,6 +29,10 @@ test("a student registers, plays, earns points once and replays for practice", a
   page.on("console", (message) => message.type() === "error" && problems.push(message.text()));
 
   await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Osprey Quest" })).toBeVisible();
+  await page.getByRole("button", { name: "Pause motion" }).click();
+  await expect(page.getByRole("button", { name: "Play motion" })).toBeVisible();
+  await page.getByRole("button", { name: "Play motion" }).click();
   await expectAccessible(page);
   await register(page, "Student");
 

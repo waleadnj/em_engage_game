@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 export function AdminNav({ links }: { links: { href: string; label: string }[] }) {
   const path = usePathname();
   return (
-    <nav aria-label="Staff" className="border-b border-line bg-paper">
+    <nav aria-label="Staff" className="border-b border-line bg-surface">
       <ul className="mx-auto flex max-w-5xl gap-1 overflow-x-auto px-3">
         {links.map(({ href, label }) => {
           const current = href === "/admin" ? path === href : path.startsWith(href);
@@ -15,7 +15,7 @@ export function AdminNav({ links }: { links: { href: string; label: string }[] }
               <Link
                 href={href}
                 aria-current={current ? "page" : undefined}
-                className="flex min-h-12 items-center border-b-3 border-transparent px-3 font-semibold aria-[current]:border-pine hover:bg-sage"
+                className="flex min-h-12 items-center border-b-3 border-transparent px-3 font-semibold aria-[current]:border-ink hover:bg-tint"
               >
                 {label}
               </Link>
