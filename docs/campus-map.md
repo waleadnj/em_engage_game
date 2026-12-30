@@ -1,6 +1,8 @@
 # Campus map
 
-**The text is a draft.** It comes from Stockton's public pages, checked on 2026-12-30, but nobody at the university has confirmed it for this game. Room numbers and offices move, so check those first.
+Staff edit places on the site, under **Places**. See [Writing trails](admin-guide.md) for how.
+
+**The starting text is a draft.** It comes from Stockton's public pages, checked on 2026-12-30, but nobody at the university has confirmed it for this game. Room numbers and offices move, so check those first. The table shows where the starting text came from; it isn't updated when staff edit a place.
 
 ## Places and sources
 
@@ -22,15 +24,16 @@
 - Academic quad: https://www.stockton.edu/facilities-construction/academic-quad.html
 - Galloway venues: https://stockton.edu/event-services/galloway-venues.html
 
-**Building 71's position is approximate.** The parking map shows a police badge beside Facilities but doesn't draw or label the building.
+Building 71 isn't drawn on the parking map. The project owner confirmed that it is next to Facilities (Building 70).
 
 ## Change the map or the places
 
-- **Text, clues, and positions:** `src/content/campus-maps.ts`. Positions are measured from the picture's top left corner.
+- **Names, text, clues, photos, and positions:** on the site, under **Places**.
+- **Start a new site with these ten places:** run `npm run places:starter` once. They arrive as drafts, so staff can check each one and publish it. Test setups add them already published.
 - **Move or add buildings in the Galloway picture:** change `scripts/campus-maps/galloway.mjs`, then run `node scripts/campus-maps/paint.mjs galloway`. It needs Chromium: run `npx playwright install chromium` once first.
-- **Use a different picture:** put it in `public/maps`, then update the map's image, size, and place positions.
-- **Add another campus:** add another entry to the list in `src/content/campus-maps.ts`. Players then get a choice of campus.
+- **Use a different picture:** put it in `public/maps`, then update the map's entry in `src/content/campus-maps.ts` and move the pins on the site.
+- **Add another campus:** add another entry to the list in `src/content/campus-maps.ts`. It then appears under **Places**, ready for staff to fill in, and players get a choice of campus.
 
-The tests check that places are far enough apart, that clues don't give away names, and that pictures exist.
+Before publishing, the site checks that places are far enough apart, that clues don't give away names, and that photos are described.
 
 The picture is simplified for a game. It isn't suitable for finding your way or for accessibility routes.

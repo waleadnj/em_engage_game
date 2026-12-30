@@ -110,7 +110,7 @@ Suggested missions use simple, explainable rules: published, in date, matching s
 ### Campus maps
 
 - Players fly over a painted map, clear mist to find places, then find them again from clues. `src/components/campus/campus-flight.ts` holds the flying rules and is tested directly.
-- The picture and the places are separate. `src/content/campus-maps.ts` lists each map and its places. Several maps are supported: with more than one, players choose a campus first.
+- The picture and the places are separate. `src/content/campus-maps.ts` lists each map. Places are in the database and edited on the site, with the same draft, review, and publish steps as trails. Several maps are supported: with more than one, players choose a campus first.
 - The Galloway picture is painted by `scripts/campus-maps/paint.mjs` from positions measured on Stockton's parking map. The original map isn't used in the game, because its printed names would give away the clues and the university logo must not be altered.
 - Everyone can play: buttons fly to places, a list answers clues, and people who ask for less motion go straight to each place.
 - It uses no location data from the player's device, and earns no points.

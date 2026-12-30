@@ -1,10 +1,28 @@
 import { db } from "@/lib/db";
+import { findMap } from "@/content/campus-maps";
+import { starterPlaces } from "@/content/starter-places";
+import { findPlaceProblems } from "@/lib/place-content";
 import { findProblems } from "@/lib/trail-content";
 import { badgeCriteriaSchema } from "@/server/services/badge-rules";
 import { badges, levels, missions } from "./sample-content";
 
+/** Fills an empty map with the first ten places. Never changes one that is already there. */
+export async function addStarterPlaces(publish: boolean) {
+  for (const { id, mapId, ...text } of starterPlaces) {
+    const content = { ...text, photo: null };
+    const problems = findPlaceProblems(content, findMap(mapId)!);
+    if (problems.length > 0) throw new Error(`Starter place ${id}: ${JSON.stringify(problems)}`);
+    await db.campusPlace.upsert({
+      where: { id },
+      create: { id, mapId, ...(publish ? { published: content } : { draft: content }) },
+      update: {},
+    });
+  }
+}
+
 /** Adds sample content that is missing. Never changes or removes anything already there. */
 export async function seedContent() {
+  await addStarterPlaces(true);
   for (const level of levels) {
     await db.level.upsert({ where: { name: level.name }, create: level, update: {} });
   }

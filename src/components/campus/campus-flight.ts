@@ -1,4 +1,4 @@
-import type { Place } from "@/content/campus-maps";
+import type { Place } from "@/lib/place-content";
 
 /** The rules of flying over a map, with no drawing, so they can be tested. */
 export const LANDING_RANGE = 46;

@@ -3,7 +3,7 @@ import { defineConfig, devices } from "@playwright/test";
 const port = 3100;
 const baseURL = `http://localhost:${port}`;
 
-const SITE_WIDE = /settings\.spec\.ts/;
+const SITE_WIDE = /(settings|places)\.spec\.ts/;
 
 /** Runs against a production build (npm run build first) and its own database. */
 export default defineConfig({

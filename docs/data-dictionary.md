@@ -57,6 +57,8 @@ Roles: `STUDENT`, `PARENT`, `COUNSELOR`, `CONTENT_AUTHOR` (writer), `CONTENT_ADM
 |---|---|---|
 | ContentItem + | title, slug, section, body, media, altText, status | Explore pages. Alt text required for images |
 | Event | title, description, startAt, location or URL, registrationUrl?, status | |
+| CampusPlace + | mapId, hidden, published?, draft?, inReview, revision, reviewNote?, editedById? | Players see only `published`, and only if not hidden. `src/lib/place-content.ts` defines and checks the text |
+| Photo + | data, width, height | Re-encoded on arrival at up to 1,200 pixels, which removes location and camera details. Removed a day after no place uses it |
 | PlaceVisit + | userId, mapId, placeId, foundAt, solvedAt? | Unique on (userId, mapId, placeId). Records game progress only, never where a player physically is |
 | SiteSettings + | flightsEnabled, campusEnabled, contactEmail? | At most one row. Changes audited. The planned InstitutionSettings fields will join it |
 | InstitutionSettings + | name, logo, colors, contacts, privacy and terms URLs, timeZone | One row. Changes audited |

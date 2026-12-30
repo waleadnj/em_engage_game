@@ -12,5 +12,5 @@ export default async function CampusMapPage({ params }: { params: Promise<{ map:
   const { map: id } = await params;
   const campus = (await listCampusProgress(actor)).find(({ map }) => map.id === id);
   if (!campus) notFound();
-  return <CampusExplorer key={id} map={campus.map} initialFound={campus.found} initialSolved={campus.solved} />;
+  return <CampusExplorer key={id} map={campus.map} places={campus.places} initialFound={campus.found} initialSolved={campus.solved} />;
 }

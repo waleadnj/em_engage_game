@@ -15,6 +15,11 @@ type Action =
   | "person_removed"
   | "player_name_reset"
   | "contact_email_changed"
+  | "place_published"
+  | "place_hidden"
+  | "place_shown"
+  | "place_sent_back"
+  | "place_draft_discarded"
   | "campus_turned_on"
   | "campus_turned_off"
   | "flights_turned_on"
@@ -25,7 +30,7 @@ export async function recordAudit(
   tx: Tx,
   actor: Actor,
   action: Action,
-  entity: { type: "Mission" | "Stage" | "User" | "SiteSettings"; id: string },
+  entity: { type: "Mission" | "Stage" | "User" | "SiteSettings" | "Place"; id: string },
   summary: string,
 ) {
   await tx.auditLog.create({

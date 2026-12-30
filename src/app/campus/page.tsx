@@ -15,11 +15,11 @@ export default async function CampusPage() {
   return (
     <NarrowPage title="Choose a campus">
       <ul className="grid gap-4">
-        {campuses.map(({ map, found }) => (
+        {campuses.map(({ map, places, found }) => (
           <li key={map.id} className="panel p-5">
             <h2>{map.name}</h2>
             <p className="mt-1">
-              {found.length} of {map.places.length} places found
+              {found.length} of {places.length} places found
             </p>
             <Link href={`/campus/${map.id}`} className="btn mt-4">
               Explore {map.name}

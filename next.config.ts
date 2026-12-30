@@ -14,6 +14,7 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Send each page's title with the page, not after it, so screen readers always have one to announce.
   htmlLimitedBots: /.*/,
-  experimental: { serverActions: { allowedOrigins: testingOrigins() } },
+  // Large enough for a photo from a phone. See src/server/services/photos.ts.
+  experimental: { serverActions: { allowedOrigins: testingOrigins(), bodySizeLimit: "9mb" } },
 };
 export default nextConfig;

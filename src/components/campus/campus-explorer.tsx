@@ -5,7 +5,9 @@ import { savePlace } from "@/app/actions";
 import { FormMessage } from "@/components/form-message";
 import { useSound } from "@/components/scene/use-sound";
 import { settingIsOn } from "@/components/scene/use-setting";
-import type { CampusMap, Place } from "@/content/campus-maps";
+import { PlaceCard } from "@/components/campus/place-card";
+import type { CampusMap } from "@/content/campus-maps";
+import type { Place } from "@/lib/place-content";
 import { distance, fly, LANDING_RANGE, LEAVE_RANGE, nearest, placeBelow, placeTapped, steerToward, viewFor, type Flyer } from "./campus-flight";
 import { clearMist, drawCampus, makeMist } from "./draw-campus";
 
@@ -18,7 +20,9 @@ type Live = { found: ReadonlySet<string>; searching: boolean; stopped: boolean; 
 
 const wantsLessMotion = () => settingIsOn("motion-paused") || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-export function CampusExplorer({ map, initialFound, initialSolved }: { map: CampusMap; initialFound: string[]; initialSolved: string[] }) {
+type Props = { map: CampusMap; places: Place[]; initialFound: string[]; initialSolved: string[] };
+
+export function CampusExplorer({ map, places, initialFound, initialSolved }: Props) {
   const [found, setFound] = useState<ReadonlySet<string>>(() => new Set(initialFound));
   const [solved, setSolved] = useState<ReadonlySet<string>>(() => new Set(initialSolved));
   const [card, setCard] = useState<Card | null>(null);
@@ -35,8 +39,8 @@ export function CampusExplorer({ map, initialFound, initialSolved }: { map: Camp
   const clueHeading = useRef<HTMLHeadingElement>(null);
 
   const searching = target !== null;
-  const missing = useMemo(() => map.places.filter((place) => !found.has(place.id)), [map, found]);
-  const unsolved = map.places.filter((place) => found.has(place.id) && !solved.has(place.id));
+  const missing = useMemo(() => places.filter((place) => !found.has(place.id)), [places, found]);
+  const unsolved = places.filter((place) => found.has(place.id) && !solved.has(place.id));
 
   // The flight itself lives outside React, which only hears about landings.
   const flyer = useRef<Flyer>({ ...map.start, vx: 0, vy: 0, heading: 0 });
@@ -92,7 +96,7 @@ export function CampusExplorer({ map, initialFound, initialSolved }: { map: Camp
   }
 
   function nextClue(after: ReadonlySet<string>) {
-    const choices = map.places.filter((place) => found.has(place.id) && !after.has(place.id));
+    const choices = places.filter((place) => found.has(place.id) && !after.has(place.id));
     // The farthest one, so each clue means crossing campus.
     const far = choices.toSorted((a, b) => distance(b, flyer.current) - distance(a, flyer.current))[0] ?? null;
     setTarget(far);
@@ -119,7 +123,7 @@ export function CampusExplorer({ map, initialFound, initialSolved }: { map: Camp
   const visit = useRef<(place: Place) => void>(() => {});
   useEffect(() => {
     land.current = () => {
-      const place = placeBelow(map.places.filter((candidate) => found.has(candidate.id)), flyer.current);
+      const place = placeBelow(places.filter((candidate) => found.has(candidate.id)), flyer.current);
       if (searching) guess(place);
       else if (place) open(place);
     };
@@ -130,7 +134,7 @@ export function CampusExplorer({ map, initialFound, initialSolved }: { map: Camp
     const canvas = canvasRef.current!;
     const ctx = canvas.getContext("2d")!;
     const mist = makeMist(map);
-    for (const place of map.places) if (live.current.found.has(place.id)) clearMist(mist, place.x, place.y);
+    for (const place of places) if (live.current.found.has(place.id)) clearMist(mist, place.x, place.y);
     const image = new Image();
     let ready = false;
     image.onload = () => (ready = true);
@@ -192,7 +196,7 @@ export function CampusExplorer({ map, initialFound, initialSolved }: { map: Camp
       if (quick && !live.current.searching && !live.current.stopped) {
         // A tap on a pin, rather than a hold to fly.
         const view = viewFor(flyer.current, map, { width: screen.width / zoom, height: screen.height / zoom });
-        const known = map.places.filter((place) => live.current.found.has(place.id));
+        const known = places.filter((place) => live.current.found.has(place.id));
         const tapped = placeTapped(known, { x: view.x + pointer!.x / zoom, y: view.y + pointer!.y / zoom });
         if (tapped) visit.current(tapped);
       }
@@ -231,9 +235,9 @@ export function CampusExplorer({ map, initialFound, initialSolved }: { map: Camp
           clearMist(mist, here.x, here.y);
           cleared = { x: here.x, y: here.y };
         }
-        const left = map.places.find((place) => place.id === leaving.current);
+        const left = places.find((place) => place.id === leaving.current);
         if (left && distance(left, here) > LEAVE_RANGE) leaving.current = null;
-        const below = placeBelow(map.places, here);
+        const below = placeBelow(places, here);
         const familiar = below && known.has(below.id) ? below : undefined;
         if (familiar?.id !== over) {
           over = familiar?.id;
@@ -245,10 +249,12 @@ export function CampusExplorer({ map, initialFound, initialSolved }: { map: Camp
         const wanted = below && (!known.has(below.id) || (chosen?.id === below.id && goingTo.current === null));
         if (!looking && wanted && below.id !== leaving.current && (!chosen || chosen.id === below.id)) {
           goingTo.current = null;
+          // Stop now. Waiting for React to say so would let the next frame land here again.
+          live.current = { ...live.current, stopped: true };
           arrive.current(below);
         }
       }
-      drawCampus(ctx, screen, zoom, { map, image, mist, flyer: flyer.current, found: known, searching: looking, hint, time: ms / 1000 });
+      drawCampus(ctx, screen, zoom, { map, places, image, mist, flyer: flyer.current, found: known, searching: looking, hint, time: ms / 1000 });
     }
 
     window.addEventListener("keydown", keydown);
@@ -271,9 +277,9 @@ export function CampusExplorer({ map, initialFound, initialSolved }: { map: Camp
       canvas.removeEventListener("pointerup", release);
       canvas.removeEventListener("pointercancel", release);
     };
-  }, [map]);
+  }, [map, places]);
 
-  const cluesOpen = found.size >= Math.min(CLUES_OPEN_AT, map.places.length);
+  const cluesOpen = places.length > 0 && found.size >= Math.min(CLUES_OPEN_AT, places.length);
   return (
     <>
       <div className="relative">
@@ -286,7 +292,7 @@ export function CampusExplorer({ map, initialFound, initialSolved }: { map: Camp
         />
         <div className="pointer-events-none absolute inset-x-0 top-0 mx-auto flex max-w-5xl items-start justify-between px-4 pt-3 sm:px-5">
           <p className="outlined font-game text-lg leading-none text-white sm:text-xl">
-            <span className="text-sun">{searching ? "Solved" : "Found"}</span> {searching ? `${solved.size}/${found.size}` : `${found.size}/${map.places.length}`}
+            <span className="text-sun">{searching ? "Solved" : "Found"}</span> {searching ? `${solved.size}/${found.size}` : `${found.size}/${places.length}`}
           </p>
           <button
             type="button"
@@ -319,10 +325,7 @@ export function CampusExplorer({ map, initialFound, initialSolved }: { map: Camp
             <h1 id="place" ref={cardHeading} tabIndex={-1} className={card.isNew ? "mt-3" : ""}>
               {card.place.name}
             </h1>
-            <p className="mt-3 text-lg leading-relaxed">{card.place.about}</p>
-            <p className="mt-3 text-lg leading-relaxed">
-              <strong className="text-sun">Did you know?</strong> {card.place.funFact}
-            </p>
+            <PlaceCard place={card.place} />
             <button className="btn mt-6" onClick={closeCard}>
               Keep flying
             </button>
@@ -351,7 +354,7 @@ export function CampusExplorer({ map, initialFound, initialSolved }: { map: Camp
             <details className="mt-5">
               <summary className="link w-fit cursor-pointer">Answer from a list instead</summary>
               <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-                {map.places
+                {places
                   .filter((place) => found.has(place.id))
                   .toSorted((a, b) => a.name.localeCompare(b.name))
                   .map((place) => (
@@ -366,7 +369,7 @@ export function CampusExplorer({ map, initialFound, initialSolved }: { map: Camp
           </section>
         ) : (
           <section className="panel p-5 sm:p-7" aria-labelledby="explore">
-            <h1 id="explore">{missing.length === 0 ? "You've found every place!" : `Explore the ${map.name} campus`}</h1>
+            <h1 id="explore">{places.length === 0 ? "Nothing on this map yet" : missing.length === 0 ? "You've found every place!" : `Explore the ${map.name} campus`}</h1>
             {missing.length > 0 && (
               <p className="mt-3 text-lg leading-relaxed">
                 Fly with the arrow keys, or hold the map to fly toward your finger. Clear the mist and watch for gold stars.
@@ -395,7 +398,7 @@ export function CampusExplorer({ map, initialFound, initialSolved }: { map: Camp
                 </button>
               )}
             </div>
-            {!cluesOpen && <p className="mt-4 text-muted">Find {CLUES_OPEN_AT} places to open the clues, where you find them again from memory.</p>}
+            {!cluesOpen && places.length > 0 && <p className="mt-4 text-muted">Find {Math.min(CLUES_OPEN_AT, places.length)} places to open the clues, where you find them again from memory.</p>}
           </section>
         )}
 
@@ -408,7 +411,7 @@ export function CampusExplorer({ map, initialFound, initialSolved }: { map: Camp
             <h2 id="found">Places you&apos;ve found</h2>
             <p className="mt-1 text-muted">Visit any of them again. Choose one here, tap its pin, or fly over it.</p>
             <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-              {map.places
+              {places
                 .filter((place) => found.has(place.id))
                 .map((place) => (
                   <li key={place.id}>

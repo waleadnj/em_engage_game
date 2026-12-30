@@ -16,6 +16,7 @@
     "test:e2e": "playwright test",
     "db:migrate": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
+    "places:starter": "tsx scripts/add-starter-places.ts",
     "admin:grant": "tsx scripts/grant-role.ts"
   },
   "dependencies": {
@@ -30,6 +31,7 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "server-only": "^0.0.1",
+    "sharp": "^0.35.6",
     "tsx": "^4.23.18",
     "zod": "^4.6.7"
   },

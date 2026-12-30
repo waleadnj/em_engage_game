@@ -81,6 +81,7 @@ model User {
   events           EngagementEvent[]
   audits           AuditLog[]
   placeVisits      PlaceVisit[]
+  editedPlaces     CampusPlace[]       @relation("PlaceEditor")
   editedVersions   MissionVersion[]    @relation("VersionEditor")
 }
 
@@ -276,7 +277,38 @@ model QuizAnswer {
 
 // ---------- Campus maps ----------
 
-/// A place a player has found on a campus map. Maps and places are in src/content/campus-maps.ts.
+/// A place on a campus map. The maps themselves are in src/content/campus-maps.ts.
+model CampusPlace {
+  id         String   @id @default(uuid())
+  mapId      String
+  /// Taken off the map without losing its text or anyone's progress.
+  hidden     Boolean  @default(false)
+  /// What players see. Empty until it is first published. Shape: src/lib/place-content.ts.
+  published  Json?
+  /// Changes nobody but staff can see yet.
+  draft      Json?
+  inReview   Boolean  @default(false)
+  /// Goes up with every change, so two people cannot silently overwrite each other.
+  revision   Int      @default(1)
+  reviewNote String?
+  editedById String?
+  editedBy   User?    @relation("PlaceEditor", fields: [editedById], references: [id], onDelete: Restrict)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([mapId])
+}
+
+/// Photos are re-encoded on arrival, which also removes hidden details such as where they were taken.
+model Photo {
+  id        String   @id @default(uuid())
+  data      Bytes
+  width     Int
+  height    Int
+  createdAt DateTime @default(now())
+}
+
+/// A place a player has found on a campus map.
 model PlaceVisit {
   id       String    @id @default(uuid())
   userId   String

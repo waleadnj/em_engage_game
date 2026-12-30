@@ -1,6 +1,8 @@
-import { campusMaps, findMap } from "@/content/campus-maps";
+import { campusMaps } from "@/content/campus-maps";
+import { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
+import { placeContentSchema, type Place } from "@/lib/place-content";
 import { recordEvent } from "@/server/events";
 import { requirePermission, type Actor } from "@/server/permissions";
 import { getSettings } from "@/server/services/settings";
@@ -10,14 +12,30 @@ async function requireCampus(actor: Actor) {
   if (!(await getSettings()).campusEnabled) throw new AppError("NOT_FOUND", "The campus map isn't open right now.");
 }
 
+/** Every place players can see, as they see it. */
+async function listVisiblePlaces(): Promise<(Place & { mapId: string })[]> {
+  const rows = await db.campusPlace.findMany({
+    where: { hidden: false, published: { not: Prisma.DbNull } },
+    select: { id: true, mapId: true, published: true },
+  });
+  return rows
+    .map(({ id, mapId, published }) => ({ id, mapId, ...placeContentSchema.parse(published) }))
+    .toSorted((a, b) => a.name.localeCompare(b.name));
+}
+
 export async function listCampusProgress(actor: Actor) {
   await requireCampus(actor);
-  const visits = await db.placeVisit.findMany({ where: { userId: actor.id }, select: { mapId: true, placeId: true, solvedAt: true } });
+  const [all, visits] = await Promise.all([
+    listVisiblePlaces(),
+    db.placeVisit.findMany({ where: { userId: actor.id }, select: { mapId: true, placeId: true, solvedAt: true } }),
+  ]);
   return campusMaps.map((map) => {
-    // Ignores places that have since been taken off the map.
-    const known = visits.filter((visit) => visit.mapId === map.id && map.places.some((place) => place.id === visit.placeId));
+    const places: Place[] = all.filter((place) => place.mapId === map.id);
+    // Ignores places that are hidden now.
+    const known = visits.filter((visit) => visit.mapId === map.id && places.some((place) => place.id === visit.placeId));
     return {
       map,
+      places,
       found: known.map((visit) => visit.placeId),
       solved: known.filter((visit) => visit.solvedAt).map((visit) => visit.placeId),
     };
@@ -28,7 +46,8 @@ export async function listCampusProgress(actor: Actor) {
 export async function recordPlace(actor: Actor, input: { mapId: string; placeId: string; solved: boolean }) {
   await requireCampus(actor);
   const { mapId, placeId, solved } = input;
-  if (!findMap(mapId)?.places.some((place) => place.id === placeId)) throw new AppError("NOT_FOUND", "That place isn't on the map.");
+  const visible = await listVisiblePlaces();
+  if (!visible.some((place) => place.id === placeId && place.mapId === mapId)) throw new AppError("NOT_FOUND", "That place isn't on the map.");
   const key = { userId: actor.id, mapId, placeId };
   await db.$transaction(async (tx) => {
     const { count: found } = await tx.placeVisit.createMany({ data: [key], skipDuplicates: true });

@@ -1,30 +1,25 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { distance, fly, LANDING_RANGE, nearest, placeBelow, placeTapped, steerToward, viewFor, type Flyer } from "@/components/campus/campus-flight";
-import { campusMaps } from "@/content/campus-maps";
+import { distance, fly, LANDING_RANGE, placeBelow, placeTapped, steerToward, viewFor, type Flyer } from "@/components/campus/campus-flight";
+import { campusMaps, findMap } from "@/content/campus-maps";
+import { starterPlaces } from "@/content/starter-places";
+import { findPlaceProblems, LEAST_APART, type Place } from "@/lib/place-content";
+
+const placesOn = (mapId: string): Place[] => starterPlaces.filter((place) => place.mapId === mapId).map((place) => ({ ...place, photo: null }));
 
 describe.each(campusMaps)("the $name map", (map) => {
-  it("has its picture, and room to land on every place", () => {
+  const places = placesOn(map.id);
+
+  it("has its picture, and starter places that are ready to publish together", () => {
     expect(existsSync(`public${map.image}`)).toBe(true);
-    for (const place of map.places) {
-      expect(place.x).toBeGreaterThan(40);
-      expect(place.x).toBeLessThan(map.width - 40);
-      expect(place.y).toBeGreaterThan(40);
-      expect(place.y).toBeLessThan(map.height - 40);
-      const others = map.places.filter((other) => other !== place);
-      // Landing areas must not overlap, or the wrong building could open.
-      expect(distance(nearest(others, place)!, place), place.name).toBeGreaterThan(LANDING_RANGE * 2);
+    for (const place of places) {
+      expect(findPlaceProblems(place, map, places.filter((other) => other !== place)), place.name).toEqual([]);
     }
   });
 
-  it("has a different id, name and clue for every place, and no clue that gives the name away", () => {
-    for (const key of ["id", "name", "clue"] as const) expect(new Set(map.places.map((p) => p[key])).size).toBe(map.places.length);
-    for (const { name, clue } of map.places) expect(clue.toLowerCase()).not.toContain(name.toLowerCase().replace(/ \(.*/, ""));
-  });
-
   it("can be flown from any place to any other in a few seconds", () => {
-    for (const from of map.places) {
-      for (const to of map.places) {
+    for (const from of places) {
+      for (const to of places) {
         let flyer: Flyer = { x: from.x, y: from.y, vx: 0, vy: 0, heading: 0 };
         let seconds = 0;
         while (distance(to, flyer) > 5 && seconds < 20) {
@@ -32,14 +27,14 @@ describe.each(campusMaps)("the $name map", (map) => {
           seconds += 1 / 60;
         }
         expect(seconds).toBeLessThan(12);
-        expect(placeBelow(map.places, flyer)).toBe(to);
+        expect(placeBelow(places, flyer)).toBe(to);
       }
     }
   });
 });
 
 it("knows which pin was tapped, and ignores taps on open ground", () => {
-  const { places } = campusMaps[0]!;
+  const places = placesOn("galloway");
   for (const place of places) {
     expect(placeTapped(places, place)).toBe(place);
     expect(placeTapped(places, { x: place.x, y: place.y - 34 })).toBe(place);
@@ -61,4 +56,27 @@ it("never shows past the edge of the map, unless the map is smaller than the vie
   expect(viewFor({ x: 0, y: 0 }, map, { width: 400, height: 300 })).toEqual({ x: 0, y: 0 });
   expect(viewFor({ x: 1000, y: 800 }, map, { width: 400, height: 300 })).toEqual({ x: 600, y: 500 });
   expect(viewFor({ x: 500, y: 400 }, map, { width: 1400, height: 300 })).toEqual({ x: -200, y: 250 });
+});
+
+describe("checks before publishing a place", () => {
+  const map = findMap("galloway")!;
+  const [first, second] = placesOn("galloway") as [Place, Place];
+  const messages = (place: Place, others: Place[] = []) => findPlaceProblems(place, map, others).map((problem) => problem.message);
+
+  it("lists what an empty place still needs", () => {
+    const empty: Place = { ...first, name: " ", about: "", funFact: "", clue: "" };
+    expect(messages(empty)).toEqual(["Add a name.", "Say what's in this place.", "Add a fun fact.", "Add a clue."]);
+  });
+
+  it("catches a clue that names the place, a repeated name, and an undescribed photo", () => {
+    expect(messages({ ...first, clue: "Fly to the CAMPUS CENTER now." })).toEqual([expect.stringContaining("gives away the name")]);
+    expect(messages({ ...second, name: "campus center " }, [first])).toEqual([expect.stringContaining("has this name")]);
+    expect(messages({ ...first, photo: { id: crypto.randomUUID(), alt: "" } })).toEqual([expect.stringContaining("Describe the photo")]);
+  });
+
+  it("keeps landing areas apart and away from the edge", () => {
+    expect(LEAST_APART).toBeGreaterThan(LANDING_RANGE * 2);
+    expect(messages({ ...second, x: first.x + 50, y: first.y }, [first])).toEqual([expect.stringContaining("too close to Campus Center")]);
+    expect(messages({ ...first, x: 5 })).toEqual([expect.stringContaining("edge of the map")]);
+  });
 });

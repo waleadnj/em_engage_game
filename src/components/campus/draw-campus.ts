@@ -1,6 +1,7 @@
 import { drawOspreyFromAbove, noise, type Ctx } from "@/components/scene/art";
 import { mix, PALETTE as P } from "@/components/scene/palette";
-import type { CampusMap, Place } from "@/content/campus-maps";
+import type { CampusMap } from "@/content/campus-maps";
+import type { Place } from "@/lib/place-content";
 import { distance, viewFor, type Flyer } from "./campus-flight";
 
 /** Mist is kept small and stretched, which also keeps it soft. */
@@ -95,6 +96,7 @@ function drawTwinkle(ctx: Ctx, { x, y }: Place, time: number) {
 
 export type CampusScene = {
   map: CampusMap;
+  places: Place[];
   image: HTMLImageElement;
   mist: Mist;
   flyer: Flyer;
@@ -108,7 +110,7 @@ export type CampusScene = {
 
 /** `zoom` is how many screen pixels one map unit covers. */
 export function drawCampus(ctx: Ctx, screen: { width: number; height: number }, zoom: number, scene: CampusScene) {
-  const { map, image, mist, flyer, found, searching, hint, time } = scene;
+  const { map, places, image, mist, flyer, found, searching, hint, time } = scene;
   const view = { width: screen.width / zoom, height: screen.height / zoom };
   const at = viewFor(flyer, map, view);
   ctx.save();
@@ -122,7 +124,7 @@ export function drawCampus(ctx: Ctx, screen: { width: number; height: number }, 
   ctx.drawImage(mist.canvas, 0, 0, map.width, map.height);
   ctx.globalAlpha = 1;
 
-  for (const place of map.places) {
+  for (const place of places) {
     if (found.has(place.id)) {
       if (!searching) drawPin(ctx, place, Math.sin(time * 2 + place.x) * 1.5, distance(place, flyer) < 210);
     } else if (!searching && distance(place, flyer) < 165) drawTwinkle(ctx, place, time);
@@ -179,7 +181,7 @@ export function drawCampus(ctx: Ctx, screen: { width: number; height: number }, 
     ctx.strokeStyle = P.navy;
     ctx.stroke();
   };
-  if (!searching) for (const place of map.places) if (found.has(place.id)) dot(place.x, place.y, 3, P.yellow);
+  if (!searching) for (const place of places) if (found.has(place.id)) dot(place.x, place.y, 3, P.yellow);
   ctx.strokeStyle = P.white;
   ctx.lineWidth = 1.2 / small;
   ctx.strokeRect(at.x, at.y, view.width, view.height);

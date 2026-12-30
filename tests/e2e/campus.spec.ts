@@ -1,8 +1,7 @@
 import { expect, type Page } from "@playwright/test";
-import { campusMaps } from "../../src/content/campus-maps";
+import { starterPlaces as places } from "../../src/content/starter-places";
 import { expectAccessible, register, test } from "./helpers";
 
-const { places } = campusMaps[0]!;
 const nameFor = async (page: Page) => {
   const clue = await page.getByRole("heading", { level: 1 }).innerText();
   return places.find((place) => place.clue === clue)!.name;
@@ -22,6 +21,10 @@ test("a player explores campus and finds places again from clues", async ({ page
   const problems: string[] = [];
   page.on("pageerror", (error) => problems.push(error.message));
   await register(page, "Student");
+  let saves = 0;
+  page.on("requestfinished", (request) => {
+    if (request.method() === "POST" && request.url().endsWith("/campus/galloway")) saves += 1;
+  });
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Campus" }).click();
   await expect(page.getByRole("heading", { name: "Explore the Galloway campus" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Solve clues" })).toBeHidden();
@@ -40,6 +43,9 @@ test("a player explores campus and finds places again from clues", async ({ page
     await page.getByRole("listitem").getByRole("button", { name, exact: true }).click();
     await expect(page.getByText(`Yes! That's ${name}.`)).toBeVisible();
   }
+  // The last answer is still on its way to the server, so let it arrive before reloading.
+  // Three places found and three clues solved make six saves.
+  await expect.poll(() => saves).toBe(6);
   await page.reload();
   await expect(page.getByText("Found 3/10")).toBeVisible();
   await expect(page.getByRole("button", { name: "Play the clues again" })).toBeVisible();

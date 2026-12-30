@@ -4,11 +4,22 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { Role } from "@/lib/roles";
+import { placeContentSchema } from "@/lib/place-content";
 import { trailContentSchema } from "@/lib/trail-content";
-import { contactEmailSchema, directionSchema, idSchema, stageSchema } from "@/lib/validation";
+import { contactEmailSchema, directionSchema, idSchema, slugSchema, stageSchema } from "@/lib/validation";
 import { runAction, type ActionResult } from "@/server/run-action";
 import { changeRole, changeStudentStage, removePerson, resetPlayerName } from "@/server/services/people";
 import { setCampusEnabled, setContactEmail, setFlightsEnabled } from "@/server/services/settings";
+import { savePhoto } from "@/server/services/photos";
+import {
+  createPlace,
+  discardPlaceDraft,
+  publishPlace,
+  savePlaceDraft,
+  sendPlaceBack,
+  setPlaceVisible,
+  submitPlace,
+} from "@/server/services/places";
 import { deleteStage, moveStage, saveStage } from "@/server/services/stages";
 import {
   createTrail,
@@ -50,6 +61,42 @@ export async function discard(input: unknown) {
   return runAction("discard-draft", versionSchema, input, (actor, { id, revision }) => discardDraft(actor, id, revision));
 }
 
+// ---------- Called by the place editor ----------
+
+const placeVersionSchema = z.object({ id: slugSchema, revision: z.number().int().min(1) });
+
+export async function savePlaceText(input: unknown) {
+  const schema = placeVersionSchema.extend({ content: placeContentSchema });
+  return runAction("save-place", schema, input, (actor, { id, revision, content }) => savePlaceDraft(actor, id, revision, content));
+}
+
+export async function sendPlaceForReview(input: unknown) {
+  return runAction("submit-place", placeVersionSchema, input, (actor, { id, revision }) => submitPlace(actor, id, revision));
+}
+
+export async function publishPlaceDraft(input: unknown) {
+  return runAction("publish-place", placeVersionSchema, input, (actor, { id, revision }) => publishPlace(actor, id, revision));
+}
+
+export async function returnPlace(input: unknown) {
+  const note = z.string().trim().min(1, "Say what needs to change.").max(500, "Use 500 characters or fewer.");
+  return runAction("return-place", placeVersionSchema.extend({ note }), input, async (actor, { id, revision, note }) => {
+    await sendPlaceBack(actor, id, revision, note);
+    return null;
+  });
+}
+
+export async function discardPlace(input: unknown) {
+  return runAction("discard-place", placeVersionSchema, input, async (actor, { id, revision }) => {
+    await discardPlaceDraft(actor, id, revision);
+    return null;
+  });
+}
+
+export async function uploadPhoto(form: FormData) {
+  return runAction("upload-photo", z.instanceof(Blob, { error: "Choose a photo first." }), form.get("photo"), savePhoto);
+}
+
 // ---------- Ordinary forms ----------
 
 export type FormState = { ok: boolean; message: string } | null;
@@ -72,6 +119,20 @@ export async function moveTrailForm(_: FormState, form: FormData) {
     moveTrail(actor, id, direction),
   );
   return toState(result, "Moved.");
+}
+
+export async function addPlaceForm(_: FormState, form: FormData): Promise<FormState> {
+  const result = await runAction("create-place", slugSchema, form.get("mapId"), createPlace);
+  if (!result.ok) return toState(result, "");
+  redirect(`/admin/places/${result.data}`);
+}
+
+export async function setPlaceVisibleForm(_: FormState, form: FormData) {
+  const schema = z.object({ id: slugSchema, visible: z.enum(["yes", "no"]) });
+  const result = await runAction("show-place", schema, Object.fromEntries(form), (actor, { id, visible }) =>
+    setPlaceVisible(actor, id, visible === "yes"),
+  );
+  return toState(result, "Saved.");
 }
 
 export async function setVisibleForm(_: FormState, form: FormData) {

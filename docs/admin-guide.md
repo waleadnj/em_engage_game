@@ -35,6 +35,15 @@ Edit it as usual. Players keep seeing the live version until your changes are pu
 
 If two people edit the same trail, the second to save is told that it changed. Copy your text, reload, and add it again.
 
+## Campus places
+
+Under **Places**, writers can add and edit the places on the campus map. It works like trails: changes stay private, a writer sends them for review, and a publisher publishes them.
+
+- **Position:** click the building on the map. Use the buttons to nudge the pin.
+- **Clue:** describe the place without using its name. The site stops you if the name is in there.
+- **Photo:** optional. Use only photos you have permission to use, including from anyone who can be recognized; University Relations has a photo release form. The site makes a smaller copy and removes hidden details, such as where the photo was taken.
+- **Hide** takes a place off the map. Players who found it get it back if you show it again.
+
 ## Stages
 
 A student sees the trails chosen for their stage. New students start in the first stage in the list. Changing the order never moves existing students.
@@ -45,7 +54,7 @@ A stage can be deleted once no students or trails use it.
 
 Publishers and administrators can turn **flights between stops** on or off for the whole site under **Settings**. A change applies the next time someone opens or reloads a trail. With flights off, players go straight from one question to the next, and nothing else changes: not their points, badges, or progress.
 
-Publishers and administrators can also turn the **campus map** on or off. Players keep what they've found. Its places and text are described in [Campus map](campus-map.md).
+Publishers and administrators can also turn the **campus map** on or off. Players keep what they've found. Its starting text and sources are in [Campus map](campus-map.md).
 
 **Privacy contact** is the address shown on the privacy page. Set one before real students take part, and choose a shared inbox that someone checks.
 
