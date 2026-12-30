@@ -1,6 +1,17 @@
 import type { NextConfig } from "next";
 
+/**
+ * Next.js rejects a form action unless the page's address matches the server's. GitHub Codespaces
+ * sits in between and can report either one as localhost, so testing accepts both. Production doesn't.
+ */
+function testingOrigins(): string[] {
+  const { APP_ENV, APP_URL } = process.env;
+  if (APP_ENV !== "development" || !APP_URL) return [];
+  return [new URL(APP_URL).host, "localhost:3000"];
+}
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  experimental: { serverActions: { allowedOrigins: testingOrigins() } },
 };
 export default nextConfig;

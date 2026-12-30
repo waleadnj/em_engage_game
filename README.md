@@ -4,6 +4,18 @@ A college exploration game for prospective students: short trivia trails with po
 
 **Status: proof of concept.** For testing with fictional data only. It is not ready for real students, and it does not connect to Slate.
 
+## Try it in your browser
+
+Nothing to install. You need a GitHub account with access to this repository.
+
+1. Choose **Code**, then **Codespaces**, then **Create codespace**.
+2. Wait for the terminal at the bottom to say `College Quest is ready`. The first start takes a few minutes.
+3. Open the link it shows. Only you can open it while you're signed in to GitHub.
+
+Sample accounts are listed in the next section. Confirmation emails appear at `/dev/outbox` on the same site.
+
+Personal accounts include free Codespaces time each month. When you finish, stop the codespace at https://github.com/codespaces, and delete it once you no longer need it.
+
 ## Try it with Docker
 
 You need [Docker Desktop](https://www.docker.com/products/docker-desktop/) and a copy of this repository.

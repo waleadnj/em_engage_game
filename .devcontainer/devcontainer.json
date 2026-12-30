@@ -1,0 +1,9 @@
+{
+  // No image is named, so GitHub's default one is used. It includes Docker and doesn't count toward storage.
+  "name": "College Quest",
+  "forwardPorts": [3000],
+  "portsAttributes": {
+    "3000": { "label": "College Quest", "onAutoForward": "notify" }
+  },
+  "postAttachCommand": "bash .devcontainer/start.sh"
+}

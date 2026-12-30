@@ -14,6 +14,8 @@ function createAuth() {
     appName: "College Quest",
     baseURL: env.APP_URL,
     secret: env.BETTER_AUTH_SECRET,
+    // GitHub Codespaces can report the page's address as localhost. See next.config.ts.
+    trustedOrigins: env.APP_ENV === "development" ? ["http://localhost:3000", "https://localhost:3000"] : [],
     database: prismaAdapter(db, { provider: "postgresql", transaction: true }),
     telemetry: { enabled: false },
     user: {
