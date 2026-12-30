@@ -17,7 +17,7 @@ export default async function LeaderboardPage() {
         <p className="panel p-5">Nobody&apos;s on the board yet this week.</p>
       ) : (
         <div className="panel p-5">
-          <table className="w-full font-game text-2xl leading-none">
+          <table className="w-full font-game text-lg leading-none">
             <thead className="text-left text-sky">
               <tr>
                 <th scope="col" className="w-16 pb-3 font-normal">

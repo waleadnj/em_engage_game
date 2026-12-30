@@ -40,7 +40,7 @@ export function SettingsForm({ profile, years }: { profile: Profile; years: numb
         <button className="btn" disabled={pending}>
           Save changes
         </button>
-        <p role="status" className="font-game text-2xl leading-none text-good">
+        <p role="status" className="font-game text-lg leading-none text-good">
           {state?.ok && !pending ? state.message : ""}
         </p>
       </div>

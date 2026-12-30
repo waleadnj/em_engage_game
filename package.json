@@ -19,7 +19,7 @@
     "admin:grant": "tsx scripts/grant-role.ts"
   },
   "dependencies": {
-    "@fontsource/jersey-20": "^6.0.0",
+    "@fontsource/kanit": "^6.0.1",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "better-auth": "^1.7.32",

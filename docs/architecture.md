@@ -91,10 +91,11 @@ Suggested missions use simple, explainable rules: published, in date, matching s
 
 ### Look and feel
 
-- The game world is drawn in code on a small canvas (`src/components/scene`) and scaled up by whole numbers, in the style of early-1990s consoles. It uses Stockton's published palette.
+- The game world is painted in code on a canvas (`src/components/scene`), in the style of mid-1990s 32-bit consoles: smooth color, soft light, transparency, and animals that move in many small steps. It uses Stockton's published palette and tints between those colors.
+- Scenery that never changes is painted once and reused, so slower phones keep up.
 - The osprey is original art. Stockton's logo, "S" symbol, and athletics marks must not be recreated or altered, so none are used.
 - Everything the scene shows is also in text. Motion can be paused and follows the reduced-motion setting. Sound is off until turned on.
-- Pixel lettering (Jersey 20, open license) is for headings and short labels. Longer text uses Helvetica, the closest free match to the official Swiss 721.
+- Kanit (open license) is for headings and short labels. Longer text uses Helvetica, the closest free match to the official Swiss 721.
 - Staff pages use a plain light theme.
 
 ### Flights between stops

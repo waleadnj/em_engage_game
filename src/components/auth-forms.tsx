@@ -2,7 +2,7 @@
 
 import { createAuthClient } from "better-auth/react";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { FormMessage } from "@/components/form-message";
 import { displayNameSchema } from "@/lib/validation";
 
@@ -17,6 +17,10 @@ function explain({ status, message }: Failure) {
   return message ?? "Please check your details and try again.";
 }
 
+const never = () => () => {};
+/** False until the page's scripts are running. Sending a form before then would lose what was typed. */
+const useReady = () => useSyncExternalStore(never, () => true, () => false);
+
 function AuthForm({
   submit,
   button,
@@ -28,6 +32,7 @@ function AuthForm({
 }) {
   const [message, setMessage] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const ready = useReady();
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -43,7 +48,7 @@ function AuthForm({
     <form onSubmit={onSubmit} method="post" className="grid gap-5">
       {children}
       <FormMessage message={message} />
-      <button className="btn" disabled={pending}>
+      <button className="btn" disabled={pending || !ready}>
         {button}
       </button>
     </form>
@@ -113,7 +118,7 @@ export function ChangePasswordForm() {
         <Field name="currentPassword" type="password" label="Current password" autoComplete="current-password" />
         <Field name="newPassword" label="New password" {...newPassword} />
       </AuthForm>
-      <p role="status" className="font-game text-2xl leading-none text-good">
+      <p role="status" className="font-game text-lg leading-none text-good">
         {changes > 0 ? "Password changed. Other devices are signed out." : ""}
       </p>
     </>

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { PixelScene } from "@/components/scene/pixel-scene";
+import { GameScene } from "@/components/scene/game-scene";
 import { homePath } from "@/server/permissions";
 import { getSettings } from "@/server/services/settings";
 import { getActor } from "@/server/session";
@@ -12,17 +12,17 @@ export default async function TitleScreen() {
   return (
     <>
       <section className="relative">
-        <PixelScene altitude={0.64} className="h-[max(30rem,calc(100dvh-9rem))]" />
+        <GameScene altitude={0.64} className="h-[max(30rem,calc(100dvh-9rem))]" />
         <div className="absolute inset-0 grid content-between justify-items-center px-5 pt-[7vh] pb-12 text-center">
           <h1 className="text-[length:clamp(6rem,min(18vw,24vh),12rem)] sm:text-[length:clamp(6rem,min(18vw,24vh),12rem)]">
             <span className="logotype block">Osprey </span>
             <span className="logotype -mt-[0.22em] block">Quest</span>
           </h1>
           <div className="grid justify-items-center gap-4">
-            <Link href="/sign-up" className="outlined px-4 py-2 font-game text-4xl text-white hover:text-sun">
+            <Link href="/sign-up" className="outlined px-4 py-2 font-game text-3xl text-white hover:text-sun">
               <span className="animate-start">Press start</span>
             </Link>
-            <p className="flex flex-wrap justify-center gap-x-6 gap-y-2 bg-black px-4 py-2.5">
+            <p className="flex flex-wrap justify-center gap-x-6 gap-y-2 rounded-full bg-black/70 px-5 py-2.5">
               <Link href="/sign-up" className="link">
                 Create account
               </Link>

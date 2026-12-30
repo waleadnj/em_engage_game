@@ -9,7 +9,7 @@ export async function SiteHeader() {
   return (
     <header className=" bg-black text-white">
       <div className="mx-auto flex min-h-14 max-w-5xl items-center justify-between gap-4 px-5">
-        <Link href={actor ? "/start" : "/"} className="flex min-h-11 items-center font-game text-2xl leading-none text-sun">
+        <Link href={actor ? "/start" : "/"} className="flex min-h-11 items-center font-game text-lg leading-none text-sun">
           Osprey Quest
         </Link>
         {actor ? (

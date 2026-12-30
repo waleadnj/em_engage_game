@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useSetting } from "@/components/scene/use-setting";
 import { useSound } from "@/components/scene/use-sound";
-import { drawFlight } from "./draw-flight";
+import { fitCanvas, type Stage } from "@/components/scene/canvas";
+import { drawFlight, type Effect } from "./draw-flight";
 import { advance, HEIGHT, makeCourse, newFlight, STEP, type Input } from "./flight-sim";
 
 type Props = {
@@ -32,7 +33,8 @@ export function FlightGame({ leg, seed, destination, explain, onLand, onSkip, he
 
   useEffect(() => {
     const canvas = canvasRef.current!;
-    const ctx = canvas.getContext("2d")!;
+    let stage: Stage | null = null;
+    let effects: Effect[] = [];
     const flight = newFlight(makeCourse(leg, seed));
     const keys = { up: false, down: false };
     // With a finger or mouse, holding rises and letting go dives.
@@ -77,10 +79,7 @@ export function FlightGame({ leg, seed, destination, explain, onLand, onSkip, he
     const visibility = () => document.hidden && leave();
 
     function paint(ms: number, paused = false) {
-      const scale = canvas.clientHeight / HEIGHT;
-      const width = Math.ceil(canvas.clientWidth / scale);
-      if (canvas.width !== width) canvas.width = width;
-      drawFlight(ctx, width, flight, ms / 1000, paused);
+      if (stage) drawFlight(stage, flight, effects, ms / 1000, paused);
     }
 
     function loop(ms: number) {
@@ -94,6 +93,7 @@ export function FlightGame({ leg, seed, destination, explain, onLand, onSkip, he
         owed -= STEP;
         const happened = advance(flight, input());
         if (!happened) continue;
+        effects = [...effects.slice(-5), { kind: happened, x: flight.x, y: flight.y, at: ms / 1000 }];
         live.current.playSound(happened === "catch" ? "catch" : "bump");
         setFish(flight.fish);
       }
@@ -115,12 +115,17 @@ export function FlightGame({ leg, seed, destination, explain, onLand, onSkip, he
     canvas.addEventListener("pointerdown", press);
     window.addEventListener("pointerup", release);
     window.addEventListener("pointercancel", release);
+    const resizer = new ResizeObserver(() => {
+      stage = fitCanvas(canvas, canvas.clientHeight / HEIGHT, stage);
+    });
+    resizer.observe(canvas);
     frame = requestAnimationFrame((ms) => {
       last = ms;
       loop(ms);
     });
     return () => {
       cancelAnimationFrame(frame);
+      resizer.disconnect();
       window.removeEventListener("keydown", keydown);
       window.removeEventListener("keyup", keyup);
       window.removeEventListener("blur", leave);
@@ -131,7 +136,7 @@ export function FlightGame({ leg, seed, destination, explain, onLand, onSkip, he
     };
   }, [leg, seed]);
 
-  const overlay = "outlined min-h-11 cursor-pointer px-2 font-game text-2xl leading-none text-white hover:text-sun";
+  const overlay = "outlined min-h-11 cursor-pointer px-2 font-game text-lg leading-none text-white hover:text-sun";
   return (
     <section aria-labelledby="flight-heading">
       <h1 id="flight-heading" ref={headingRef} tabIndex={-1} className="sr-only">
@@ -140,13 +145,12 @@ export function FlightGame({ leg, seed, destination, explain, onLand, onSkip, he
       <div className="relative">
         <canvas
           ref={canvasRef}
-          height={HEIGHT}
           role="img"
           aria-label="The osprey flies over a lake as fish leap from the water."
           className="pixelated block h-64 w-full touch-none bg-royal select-none sm:h-96"
         />
         <div className="pointer-events-none absolute inset-x-0 top-0 mx-auto flex max-w-5xl items-start justify-between px-2 pt-1 sm:px-4">
-          <p className="outlined px-2 pt-2.5 font-game text-2xl leading-none text-white">
+          <p className="outlined px-2 pt-3.5 font-game text-lg leading-none text-white">
             <span className="text-sun">Fish</span> {fish}
           </p>
           <button type="button" onClick={onSkip} className={`${overlay} pointer-events-auto`}>
@@ -167,7 +171,7 @@ export function FlightGame({ leg, seed, destination, explain, onLand, onSkip, he
           </p>
         ) : (
           <div className="panel animate-window grid gap-5 p-5 text-lg sm:p-7">
-            <h2 className="text-3xl text-sun sm:text-4xl">{phase === "ready" ? `Fly to ${destination}` : "Paused"}</h2>
+            <h2 className="text-2xl text-sun sm:text-3xl">{phase === "ready" ? `Fly to ${destination}` : "Paused"}</h2>
             <ul className="grid gap-2 leading-relaxed">
               <li>
                 <strong>Keyboard:</strong> press the up arrow to rise and the down arrow to dive.

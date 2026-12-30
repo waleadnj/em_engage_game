@@ -8,7 +8,7 @@ import { FormMessage } from "@/components/form-message";
 import { StartMissionButton } from "@/components/start-mission-button";
 import { StopMaterial } from "@/components/stop-material";
 import type { StopState } from "@/components/scene/draw-scene";
-import { PixelScene } from "@/components/scene/pixel-scene";
+import { GameScene } from "@/components/scene/game-scene";
 import { settingIsOn } from "@/components/scene/use-setting";
 import { useSound } from "@/components/scene/use-sound";
 import type { ActionResult } from "@/server/run-action";
@@ -155,16 +155,16 @@ export function QuizGame({ attempt, onAnswer, onFinish, flightsEnabled = false, 
   return (
     <>
       <div ref={sceneRef} className="relative">
-        <PixelScene stops={stops} className="h-44 sm:h-72" />
+        <GameScene stops={stops} className="h-44 sm:h-72" />
         <div className="absolute inset-x-0 top-0 mx-auto flex max-w-5xl items-start justify-between gap-4 px-4 pt-2 sm:px-5 sm:pt-3">
-          <p className="outlined font-game text-2xl leading-none text-white sm:text-3xl">
+          <p className="outlined font-game text-lg leading-none text-white sm:text-xl">
             <span className="text-sun">Right</span> {answers.filter((answer) => answer?.isCorrect).length}/{answers.length}
           </p>
           <button
             type="button"
             aria-pressed={sound.on}
             onClick={sound.toggle}
-            className="outlined -mt-2 min-h-11 cursor-pointer px-2 font-game text-2xl leading-none text-white hover:text-sun sm:text-3xl"
+            className="outlined -mt-2 min-h-11 cursor-pointer px-2 font-game text-lg leading-none text-white hover:text-sun sm:text-xl"
           >
             Sound <span aria-hidden="true">{sound.on ? "on" : "off"}</span>
           </button>
@@ -183,21 +183,21 @@ export function QuizGame({ attempt, onAnswer, onFinish, flightsEnabled = false, 
           />
         ) : (
           <section key={stop.id} className="panel animate-window p-5 sm:p-7" aria-labelledby="stop-heading">
-            <p className="flex flex-wrap items-center justify-between gap-2 font-game text-2xl leading-none text-sky">
+            <p className="flex flex-wrap items-center justify-between gap-2 font-game text-lg leading-none text-sky">
               <span>
                 Stop {index + 1} of {attempt.stops.length}: {stop.name}
                 {attempt.practice && ", practice run"}
               </span>
-              {streak >= 2 && <span className="bg-sun px-3 py-1 text-black">{streak} in a row</span>}
+              {streak >= 2 && <span className="rounded-full bg-sun px-3 py-1.5 text-black">{streak} in a row</span>}
             </p>
             {lastCatch && !feedback && (
-              <p className="mt-3 font-game text-2xl leading-none text-good">
+              <p className="mt-3 font-game text-lg leading-none text-good">
                 {lastCatch.caught === 0 ? "No fish this time" : `You caught ${lastCatch.caught} of ${lastCatch.total} fish`}
               </p>
             )}
             {hasMaterial && !showQuestion && (
               <>
-                <h1 id="stop-heading" ref={focusTarget} tabIndex={-1} className="mt-4 text-3xl sm:text-4xl">
+                <h1 id="stop-heading" ref={focusTarget} tabIndex={-1} className="mt-4 text-2xl sm:text-3xl">
                   {stop.name}
                 </h1>
                 <StopMaterial stop={stop} />
@@ -208,7 +208,7 @@ export function QuizGame({ attempt, onAnswer, onFinish, flightsEnabled = false, 
             )}
             {showQuestion && (
               <>
-            <h1 id="stop-heading" ref={feedback ? undefined : focusTarget} tabIndex={-1} className="mt-4 text-3xl sm:text-4xl">
+            <h1 id="stop-heading" ref={feedback ? undefined : focusTarget} tabIndex={-1} className="mt-4 text-2xl sm:text-3xl">
               {question.text}
             </h1>
             {hasMaterial && (
@@ -240,7 +240,7 @@ export function QuizGame({ attempt, onAnswer, onFinish, flightsEnabled = false, 
               </fieldset>
 
               {feedback && (
-                <div className="border-t-3 border-line pt-5">
+                <div className="border-t border-line pt-5">
                   <h2 ref={focusTarget} tabIndex={-1} className={feedback.isCorrect ? "text-good" : "text-bad"}>
                     {feedback.isCorrect ? "That's right!" : "Not quite. Now you know."}
                   </h2>
@@ -281,8 +281,8 @@ function Choice({
       <input type="radio" name="answer" value={option.id} checked={checked} onChange={onSelect} />
       <span className="flex-1 leading-snug">
         {option.text}
-        {isAnswer && <span className="mt-1.5 block font-game text-xl leading-none text-good">Correct answer</span>}
-        {missed && <span className="mt-1.5 block font-game text-xl leading-none text-bad">Your answer</span>}
+        {isAnswer && <span className="mt-1.5 block font-game text-base leading-none text-good">Correct answer</span>}
+        {missed && <span className="mt-1.5 block font-game text-base leading-none text-bad">Your answer</span>}
       </span>
     </label>
   );
@@ -315,7 +315,7 @@ function Results({
 }) {
   return (
     <section className="panel animate-window p-6 text-center sm:p-9">
-      <h1 ref={headingRef} tabIndex={-1} className="text-5xl text-sun sm:text-6xl">
+      <h1 ref={headingRef} tabIndex={-1} className="text-4xl text-sun sm:text-5xl">
         {headline(score, total)}
       </h1>
       <p className="mt-3 text-xl">
@@ -330,7 +330,7 @@ function Results({
       )}
 
       {result && result.pointsEarned > 0 && (
-        <p className="mt-6 animate-stamp font-game text-5xl leading-none text-white">
+        <p className="mt-6 animate-stamp font-game text-4xl leading-none text-white">
           +{result.pointsEarned} points
         </p>
       )}
@@ -340,13 +340,13 @@ function Results({
       {result && (result.newLevel || result.newBadges.length > 0) && (
         <ul className="mt-6 grid gap-3 text-left">
           {result.newLevel && (
-            <li className="bg-tint px-5 py-4">
-              <strong className="font-game text-2xl leading-none font-normal text-sun">Level up: {result.newLevel}</strong>
+            <li className="rounded-lg bg-tint px-5 py-4">
+              <strong className="font-game text-lg leading-none text-sun">Level up: {result.newLevel}</strong>
             </li>
           )}
           {result.newBadges.map((badge) => (
-            <li key={badge.name} className="bg-tint px-5 py-4">
-              <strong className="font-game text-2xl leading-none font-normal text-sun">New badge: {badge.name}</strong>
+            <li key={badge.name} className="rounded-lg bg-tint px-5 py-4">
+              <strong className="font-game text-lg leading-none text-sun">New badge: {badge.name}</strong>
               <span className="mt-1 block">{badge.description}</span>
             </li>
           ))}

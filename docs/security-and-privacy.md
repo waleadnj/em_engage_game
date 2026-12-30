@@ -74,7 +74,7 @@ Kept as is: scrypt password hashing, `SameSite=Lax` cookies, and origin validati
 
 ## Approvals required before real students use it
 
-- [ ] University Relations & Marketing: the name Osprey Quest, the pixel osprey, and use of brand colors
+- [ ] University Relations & Marketing: the name Osprey Quest, the original osprey artwork, and use of brand colors
 - [ ] Privacy and legal: FERPA, COPPA, and state student-privacy review
 - [ ] Minimum age and consent process. The MVP does not collect date of birth, and **a checkbox alone should not be treated as age verification**
 - [ ] Information security review, including staff sign-in requirements

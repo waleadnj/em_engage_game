@@ -1,4 +1,4 @@
-/** Short effects made on the spot with two-operator FM synthesis, the method behind 16-bit console sound. */
+/** Short effects made on the spot with two-operator FM synthesis, the warm, bell-like sound of older consoles. */
 
 type Note = [frequency: number, start: number, length: number];
 type Effect = { notes: Note[]; ratio: number; bite: number };

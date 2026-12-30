@@ -19,7 +19,7 @@ export function PlayerNav({ isStudent }: { isStudent: boolean }) {
             <Link
               href={href}
               aria-current={path === href ? "page" : undefined}
-              className="flex min-h-11 items-center px-2 font-game text-xl leading-none text-white hover:text-sun aria-[current]:text-sun sm:px-3 sm:text-2xl"
+              className="flex min-h-11 items-center px-2 font-game text-base leading-none text-white hover:text-sun aria-[current]:text-sun sm:px-3 sm:text-lg"
             >
               {label}
             </Link>
