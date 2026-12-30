@@ -12,6 +12,8 @@ function testingOrigins(): string[] {
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Send each page's title with the page, not after it, so screen readers always have one to announce.
+  htmlLimitedBots: /.*/,
   experimental: { serverActions: { allowedOrigins: testingOrigins() } },
 };
 export default nextConfig;

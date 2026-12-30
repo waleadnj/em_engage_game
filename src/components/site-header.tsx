@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { signOut } from "@/app/actions";
-import { homePath } from "@/server/permissions";
 import { getActor } from "@/server/session";
 
 export async function SiteHeader() {
@@ -8,7 +7,7 @@ export async function SiteHeader() {
   return (
     <header className="on-pine bg-pine text-white">
       <div className="mx-auto flex min-h-16 max-w-5xl items-center justify-between gap-4 px-5">
-        <Link href={actor ? homePath(actor) : "/"} className="flex items-center gap-2.5 font-display text-lg font-bold">
+        <Link href={actor ? "/start" : "/"} className="flex items-center gap-2.5 font-display text-lg font-bold">
           <svg viewBox="0 0 24 24" className="size-6" aria-hidden="true">
             <path d="M6 21V3l13 5.5L6 14" className="fill-blaze stroke-blaze" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
           </svg>
