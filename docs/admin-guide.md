@@ -43,6 +43,22 @@ A stage can be deleted once no students or trails use it.
 
 Publishers and administrators can turn **flights between stops** on or off for the whole site under **Settings**. A change applies the next time someone opens or reloads a trail. With flights off, players go straight from one question to the next, and nothing else changes: not their points, badges, or progress.
 
+**Privacy contact** is the address shown on the privacy page. Set one before real students take part, and choose a shared inbox that someone checks.
+
+## Requests about personal information
+
+Players have no delete button. If someone asks for their information to be removed, an administrator can do it:
+
+1. Confirm the request really comes from that person. Follow your privacy office's process, especially for a minor.
+2. Open **People** and find their exact email.
+3. Open **Remove this person's information**, type the email again, and confirm.
+
+Their email, name, password, profile, and answers are deleted, and they're signed out. Their points stay in your totals with no name attached. **This can't be undone.** Backups keep a copy until they expire.
+
+## Leaderboard names
+
+Students choose their own display names, and there is no automatic word filter. Administrators can see this week's leaderboard names under **People**. **Reset name** replaces an unsuitable one with a number and takes that student off the leaderboard.
+
 ## Facts about the institution
 
 Have the responsible office approve anything about programs, costs, deadlines, or outcomes before publishing. Avoid details that change often.

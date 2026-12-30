@@ -144,6 +144,8 @@ model StudentProfile {
   stageId           String
   stage             Stage    @relation(fields: [stageId], references: [id], onDelete: Restrict)
   academicInterests String[]
+  /// Off unless the student turns it on.
+  leaderboardOptIn  Boolean      @default(false)
   updatedAt         DateTime @updatedAt
 }
 
@@ -282,6 +284,7 @@ model PointTransaction {
   createdAt      DateTime @default(now())
 
   @@index([userId])
+  @@index([createdAt])
 }
 
 model Badge {
@@ -332,6 +335,8 @@ model UserLevel {
 model SiteSettings {
   id             Int      @id @default(1)
   flightsEnabled Boolean  @default(true)
+  /// Shown on the privacy page for questions about personal information.
+  contactEmail   String?
   updatedAt      DateTime @updatedAt
 }
 

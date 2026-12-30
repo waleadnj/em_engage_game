@@ -75,7 +75,7 @@ describe("permissions", () => {
     const student = await createActor();
     await db.studentProfile.deleteMany();
     await db.user.update({ where: { id: student.id }, data: { onboardedAt: null } });
-    await Promise.all([1, 2, 3].map(() => completeOnboarding(student, { interests: ["arts"] })));
+    await Promise.all([1, 2, 3].map(() => completeOnboarding(student, { interests: ["arts"], leaderboardOptIn: false })));
     expect(await db.consentRecord.count({ where: { userId: student.id } })).toBe(1);
   });
 

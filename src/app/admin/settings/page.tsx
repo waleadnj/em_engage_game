@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { setFlightsForm } from "@/app/admin/actions";
+import { setContactForm, setFlightsForm } from "@/app/admin/actions";
 import { ActionForm } from "@/components/admin/action-form";
 import { can, homePath } from "@/server/permissions";
 import { getSettings } from "@/server/services/settings";
@@ -10,7 +10,7 @@ export const metadata = { title: "Settings" };
 export default async function SettingsPage() {
   const actor = await requireActor();
   if (!can(actor, "content:publish")) redirect(homePath(actor));
-  const { flightsEnabled } = await getSettings();
+  const { flightsEnabled, contactEmail } = await getSettings();
   return (
     <>
       <h1>Settings</h1>
@@ -28,6 +28,30 @@ export default async function SettingsPage() {
           A change applies the next time someone opens or reloads a trail. While flights are on, each player can still skip
           them or turn them off for themselves.
         </p>
+      </section>
+      <section className="panel mt-6 max-w-2xl p-5 sm:p-6" aria-labelledby="contact">
+        <h2 id="contact">Privacy contact</h2>
+        <p className="mt-2 leading-relaxed">
+          Shown on the privacy page for questions about personal information. Use a shared office address that someone checks.
+        </p>
+        <ActionForm action={setContactForm} announce className="mt-4 grid justify-items-start gap-3">
+          <div className="w-full">
+            <label htmlFor="contactEmail" className="font-semibold">
+              Email
+            </label>
+            <input
+              id="contactEmail"
+              key={contactEmail}
+              name="contactEmail"
+              type="email"
+              maxLength={254}
+              className="input mt-1.5"
+              defaultValue={contactEmail ?? ""}
+            />
+          </div>
+          <button className="btn-quiet">Save contact</button>
+        </ActionForm>
+        {!contactEmail && <p className="mt-3 text-sm font-semibold">Not set yet. Add one before real students take part.</p>}
       </section>
     </>
   );

@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { signOut } from "@/app/actions";
+import { PlayerNav } from "@/components/player-nav";
+import { homePath } from "@/server/permissions";
 import { getActor } from "@/server/session";
 
 export async function SiteHeader() {
@@ -23,6 +25,7 @@ export async function SiteHeader() {
           </Link>
         )}
       </div>
+      {actor && homePath(actor) === "/dashboard" && <PlayerNav isStudent={actor.role === "STUDENT"} />}
     </header>
   );
 }

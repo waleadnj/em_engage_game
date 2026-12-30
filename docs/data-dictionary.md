@@ -2,7 +2,7 @@
 
 `prisma/schema.prisma` is the authority for what exists today. This page also describes entities planned for later phases.
 
-**Not built yet:** ParentProfile, CounselorAssignment, DeletionRequest, WeeklyChallenge, ContentItem, Event, InstitutionSettings. Trails also have no prerequisites, call to action, repeat policy, or time limit yet.
+**Not built yet:** ParentProfile, CounselorAssignment, WeeklyChallenge, ContentItem, Event, InstitutionSettings. Trails also have no prerequisites, call to action, repeat policy, or time limit yet.
 
 Conventions: IDs are random and carry no meaning. Times are stored in UTC and shown in the institution's time zone. **PII** marks data that identifies a person. Entities marked **+** are additions to §13 of the spec.
 
@@ -15,12 +15,11 @@ Conventions: IDs are random and carry no meaning. Times are stored in UTC and sh
 | Session + | userId, token, expiresAt, IP address **PII**, user agent | Managed by Better Auth. Deleted on suspension |
 | Verification + | identifier **PII**, token, expiresAt | Email verification and password reset |
 | RateLimit + | key, count, window | Stored in the database, not memory |
-| StudentProfile | userId, graduationYear?, stageId, academicInterests | `leaderboardOptIn` (default false) and `communicationPreferences` arrive with those features |
+| StudentProfile | userId, graduationYear?, stageId, academicInterests, leaderboardOptIn | `leaderboardOptIn` is off until the student turns it on |
 | ParentProfile | userId, preferences | No link to any student |
 | ConsentRecord + | userId, document, version, acceptedAt | Append-only |
 | CounselorAssignment + | counselorId, studentId, assignedBy | Unique pair |
 | DevEmail + | to **PII**, subject, url | Local testing only. Refused in production |
-| DeletionRequest + | userId, status, requestedAt, completedAt | Handled by a system administrator |
 
 Roles: `STUDENT`, `PARENT`, `COUNSELOR`, `CONTENT_AUTHOR` (writer), `CONTENT_ADMIN` (publisher), `SYSTEM_ADMIN`. A visitor has no account.
 
@@ -58,7 +57,7 @@ Roles: `STUDENT`, `PARENT`, `COUNSELOR`, `CONTENT_AUTHOR` (writer), `CONTENT_ADM
 |---|---|---|
 | ContentItem + | title, slug, section, body, media, altText, status | Explore pages. Alt text required for images |
 | Event | title, description, startAt, location or URL, registrationUrl?, status | |
-| SiteSettings + | flightsEnabled | At most one row. Changes audited. The planned InstitutionSettings fields will join it |
+| SiteSettings + | flightsEnabled, contactEmail? | At most one row. Changes audited. The planned InstitutionSettings fields will join it |
 | InstitutionSettings + | name, logo, colors, contacts, privacy and terms URLs, timeZone | One row. Changes audited |
 | EngagementEvent | userId, eventName, occurredAt, relatedEntityType?, relatedEntityId?, metadata | Names come only from §9. Metadata keys are allow-listed |
 | AuditLog | actorUserId, action, entityType, entityId, timestamp, summary | **Append-only.** Summary never holds passwords, tokens, or full records |
@@ -67,11 +66,11 @@ A database trigger rejects updates and deletes on `PointTransaction` and `AuditL
 
 ## Deletion and retention
 
-Proposed, **subject to institutional approval**:
+There is no delete button for players. An administrator removes someone's information from the People page after confirming the request is genuine. What happens is below, **subject to institutional approval**:
 
-| Data | On account deletion | Otherwise |
+| Data | On removal | Otherwise |
 |---|---|---|
-| Email, profile, password, sessions, answers | Deleted | To be decided |
+| Email, name, profile, password, sessions, consent records, answers | Deleted | To be decided |
 | User row | Kept as an empty marker with status `deleted` | n/a |
 | Ledger, completions, badges, engagement events | Kept against the marker, with no identity | To be decided |
 | Audit log | Kept; summaries contain no contact details | To be decided |

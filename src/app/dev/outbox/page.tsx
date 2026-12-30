@@ -11,14 +11,14 @@ export default async function OutboxPage() {
   return (
     <NarrowPage title="Test outbox">
       <p>Emails the site would have sent. This page exists only in the test version.</p>
-      {emails.length === 0 && <p>Nothing here yet. Create an account to see its confirmation email.</p>}
+      {emails.length === 0 && <p>Nothing here yet. Create an account or reset a password to see its email.</p>}
       <ul className="grid gap-3">
         {emails.map((email) => (
           <li key={email.id} className="panel p-5">
             <p className="font-semibold">{email.subject}</p>
             <p className="break-all text-sm text-muted">To {email.to}</p>
             <a href={email.url} className="link mt-2 inline-block">
-              Confirm {email.to}
+              {email.subject.startsWith("Reset") ? "Reset password for" : "Confirm"} {email.to}
             </a>
           </li>
         ))}

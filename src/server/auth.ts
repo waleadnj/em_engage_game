@@ -18,6 +18,8 @@ function createAuth() {
     trustedOrigins: env.APP_ENV === "development" ? ["http://localhost:3000", "https://localhost:3000"] : [],
     database: prismaAdapter(db, { provider: "postgresql", transaction: true }),
     telemetry: { enabled: false },
+    // Would let a browser set a display name without our checks. Names change through src/server/services/profile.ts.
+    disabledPaths: ["/update-user"],
     user: {
       additionalFields: {
         // input: false means a browser can never set these.
@@ -31,6 +33,10 @@ function createAuth() {
       maxPasswordLength: 128,
       requireEmailVerification: true,
       revokeSessionsOnPasswordReset: true,
+      resetPasswordTokenExpiresIn: 60 * 60,
+      sendResetPassword: async ({ user, url }) => {
+        await emailAdapter().send({ to: user.email, subject: "Reset your Osprey Quest password", url });
+      },
     },
     emailVerification: {
       sendOnSignUp: true,
@@ -52,6 +58,9 @@ function createAuth() {
         "/sign-up/email": { window: 60, max: 5 },
         "/sign-in/email": { window: 60, max: 10 },
         "/send-verification-email": { window: 60, max: 3 },
+        "/request-password-reset": { window: 60, max: 3 },
+        "/reset-password": { window: 60, max: 5 },
+        "/change-password": { window: 60, max: 5 },
       },
     },
     advanced: {

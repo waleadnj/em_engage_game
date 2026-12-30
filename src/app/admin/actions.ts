@@ -5,10 +5,10 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { Role } from "@/lib/roles";
 import { trailContentSchema } from "@/lib/trail-content";
-import { directionSchema, idSchema, stageSchema } from "@/lib/validation";
+import { contactEmailSchema, directionSchema, idSchema, stageSchema } from "@/lib/validation";
 import { runAction, type ActionResult } from "@/server/run-action";
-import { changeRole, changeStudentStage } from "@/server/services/people";
-import { setFlightsEnabled } from "@/server/services/settings";
+import { changeRole, changeStudentStage, removePerson, resetPlayerName } from "@/server/services/people";
+import { setContactEmail, setFlightsEnabled } from "@/server/services/settings";
 import { deleteStage, moveStage, saveStage } from "@/server/services/stages";
 import {
   createTrail,
@@ -106,6 +106,10 @@ export async function setFlightsForm(_: FormState, form: FormData) {
   return toState(result, "Saved.");
 }
 
+export async function setContactForm(_: FormState, form: FormData) {
+  return toState(await runAction("set-contact", contactEmailSchema, form.get("contactEmail"), setContactEmail), "Saved.");
+}
+
 // User IDs come from the sign-in library and aren't UUIDs.
 const userId = z.string().min(1).max(64);
 
@@ -123,4 +127,18 @@ export async function changeStageForm(_: FormState, form: FormData) {
     changeStudentStage(actor, input.userId, input.stageId),
   );
   return toState(result, "Stage saved.");
+}
+
+export async function resetNameForm(_: FormState, form: FormData) {
+  return toState(await runAction("reset-name", userId, form.get("userId"), resetPlayerName), "Name reset.");
+}
+
+export async function removePersonForm(_: FormState, form: FormData): Promise<FormState> {
+  const schema = z.object({ userId, confirmEmail: z.string().max(254) });
+  const result = await runAction("remove-person", schema, Object.fromEntries(form), (actor, input) =>
+    removePerson(actor, input.userId, input.confirmEmail),
+  );
+  if (!result.ok) return toState(result, "");
+  // The email is no longer known, so leave it out of the address too.
+  redirect("/admin/people?done=removed");
 }

@@ -10,7 +10,8 @@ export type EventName =
   | "quiz_started"
   | "quiz_completed"
   | "badge_earned"
-  | "level_reached";
+  | "level_reached"
+  | "leaderboard_opt_in_changed";
 
 export async function recordEvent(
   tx: Tx,

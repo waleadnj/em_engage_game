@@ -5,7 +5,7 @@ import { requirePermission, type Actor } from "@/server/permissions";
 
 export async function completeOnboarding(
   actor: Actor,
-  input: { graduationYear?: number | undefined; interests: string[] },
+  input: { graduationYear?: number | undefined; interests: string[]; leaderboardOptIn: boolean },
 ) {
   requirePermission(actor, "game:play");
   await db.$transaction(async (tx) => {
@@ -24,6 +24,7 @@ export async function completeOnboarding(
           userId: actor.id,
           graduationYear: input.graduationYear,
           academicInterests: input.interests,
+          leaderboardOptIn: input.leaderboardOptIn,
           stageId: firstStage.id,
         },
       });

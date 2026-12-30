@@ -4,7 +4,7 @@ Nothing here is a claim of legal compliance.
 
 **Built and tested in the proof of concept:** roles and server-side permissions, the authentication settings below, rate limits, append-only ledger and audit log, hidden quiz answers, content security policy, startup checks on settings.
 
-**Planned:** password reset, multi-factor sign-in for staff, account deletion requests, admin tools, dependency audit in CI, backups.
+**Planned:** multi-factor sign-in for staff, dependency audit in CI, backups.
 
 ## Permissions
 
@@ -18,7 +18,7 @@ Checked on the server in every service function. Anything not listed is denied.
 | Write and preview trails | No | No | No | Yes | Yes | Yes |
 | Publish, hide, and order trails; edit stages; turn flights on or off | No | No | No | No | Yes | Yes |
 | Aggregate reports | No | No | No | No | Yes | Yes |
-| Change roles and a student's stage | No | No | No | No | No | Yes |
+| Change roles and a student's stage; reset a name; remove someone's information | No | No | No | No | No | Yes |
 | See a student's engagement summary (planned) | Own | No | Assigned only | No | No | Yes |
 | Adjust points, reason required (planned) | No | No | No | No | No | Yes |
 
@@ -60,7 +60,7 @@ Kept as is: scrypt password hashing, `SameSite=Lax` cookies, and origin validati
 | Student reaching admin | Role check in layout and service |
 | Replaying or racing requests for points | Conditional update, unique keys, one transaction |
 | Reading quiz answers in browser tools | Correct answers sent only after an answer is locked |
-| Offensive or identifying display names | Length and character rules, admin reset, guidance not to use full names |
+| Offensive or identifying display names | Length and character rules, guidance not to use full names, and an administrator reset. There is no automatic word filter, so someone should check the leaderboard |
 | Staff misuse | Least privilege, audited actions, append-only log |
 | Being mistaken for an admissions factor | Clear statement at onboarding; no export of game data to admissions |
 
@@ -70,7 +70,7 @@ Kept as is: scrypt password hashing, `SameSite=Lax` cookies, and origin validati
 - Leaderboards are opt-in and show display name and points only.
 - Parents never see student activity. No linking exists in the MVP.
 - Game data never affects admission, scholarships, or aid.
-- Plain-language notice, privacy settings, and a deletion request are always reachable.
+- The privacy notice, settings, and an office contact are always reachable.
 
 ## Approvals required before real students use it
 
@@ -80,7 +80,8 @@ Kept as is: scrypt password hashing, `SameSite=Lax` cookies, and origin validati
 - [ ] Information security review, including staff sign-in requirements
 - [ ] Accessibility review
 - [ ] Enrollment leadership approval of content and use of insights
-- [ ] Retention schedule and deletion handling
+- [ ] Retention schedule, and whether an office contact is enough for removal requests
+- [ ] A privacy contact address set under Settings, with someone assigned to answer it
 - [ ] Hosting, backup, and incident-response owner
 
 Until these are complete, use fictional data only.

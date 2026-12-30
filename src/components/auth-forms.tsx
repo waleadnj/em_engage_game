@@ -50,6 +50,76 @@ function AuthForm({
   );
 }
 
+export function ForgotPasswordForm() {
+  const [sent, setSent] = useState(false);
+  if (sent) {
+    return <p role="status">If that email has an account, we&apos;ve sent a link to reset the password. It works for one hour.</p>;
+  }
+  return (
+    <AuthForm
+      button="Send reset link"
+      submit={async (form) => {
+        const { error } = await authClient.requestPasswordReset({ email: text(form, "email"), redirectTo: "/reset-password" });
+        if (error) return explain(error);
+        setSent(true);
+        return null;
+      }}
+    >
+      <Field name="email" type="email" label="Email" autoComplete="email" />
+    </AuthForm>
+  );
+}
+
+const newPassword = { type: "password", hint: "At least 10 characters.", minLength: 10, maxLength: 128, autoComplete: "new-password" };
+
+export function ResetPasswordForm({ token }: { token: string }) {
+  const router = useRouter();
+  return (
+    <AuthForm
+      button="Save new password"
+      submit={async (form) => {
+        const { error } = await authClient.resetPassword({ newPassword: text(form, "newPassword"), token });
+        if (error?.code === "INVALID_TOKEN") return "This link has expired or was already used. Ask for a new one.";
+        if (error) return explain(error);
+        router.push("/sign-in?reset=done");
+        return null;
+      }}
+    >
+      <Field name="newPassword" label="New password" {...newPassword} />
+    </AuthForm>
+  );
+}
+
+export function ChangePasswordForm() {
+  const [changes, setChanges] = useState(0);
+  return (
+    <>
+      <AuthForm
+        // A new key empties the fields afterward.
+        key={changes}
+        button="Change password"
+        submit={async (form) => {
+          const { error } = await authClient.changePassword({
+            currentPassword: text(form, "currentPassword"),
+            newPassword: text(form, "newPassword"),
+            revokeOtherSessions: true,
+          });
+          if (error?.code === "INVALID_PASSWORD") return "Your current password isn't right.";
+          if (error) return explain(error);
+          setChanges(changes + 1);
+          return null;
+        }}
+      >
+        <Field name="currentPassword" type="password" label="Current password" autoComplete="current-password" />
+        <Field name="newPassword" label="New password" {...newPassword} />
+      </AuthForm>
+      <p role="status" className="font-game text-2xl leading-none text-good">
+        {changes > 0 ? "Password changed. Other devices are signed out." : ""}
+      </p>
+    </>
+  );
+}
+
 function Field({ label, hint, name, ...input }: { label: string; hint?: string; name: string } & React.ComponentProps<"input">) {
   return (
     <div>

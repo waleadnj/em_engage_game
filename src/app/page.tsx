@@ -39,8 +39,8 @@ export default async function TitleScreen() {
           up how college really works on the way. Most trails take about three minutes, and there&apos;s no timer.
         </p>
         <p className="mt-4 text-muted">
-          Points and badges are only for fun. They never affect admission, scholarships or financial aid. Other players and
-          parents can&apos;t see what you do here.{" "}
+          Points and badges are only for fun. They never affect admission, scholarships or financial aid. Your activity stays
+          private unless you choose to join the leaderboard.{" "}
           <Link href="/privacy" className="link">
             See what we collect
           </Link>

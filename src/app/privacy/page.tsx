@@ -1,8 +1,10 @@
 import { NarrowPage } from "@/components/narrow-page";
+import { getSettings } from "@/server/services/settings";
 
 export const metadata = { title: "Privacy" };
 
-export default function PrivacyPage() {
+export default async function PrivacyPage() {
+  const { contactEmail } = await getSettings();
   return (
     <NarrowPage title="Privacy notice">
       <p className="bg-tint px-4 py-3">
@@ -16,13 +18,32 @@ export default function PrivacyPage() {
       </p>
       <h2>Who can see it</h2>
       <p>
-        Other players and parents can&apos;t see your activity. Staff pages in this version show totals only, not
-        individuals.
+        Other players can&apos;t see your activity unless you join the weekly leaderboard. It shows your display name and the
+        points you earned that week, nothing else, and you can leave at any time in Settings. Parents can&apos;t see your
+        activity.
+      </p>
+      <p>
+        Staff reports show totals. Administrators can also look up an account by its exact email to change its role or stage,
+        or to handle a request about your information.
       </p>
       <h2>What we don&apos;t do</h2>
       <p>
         We don&apos;t use advertising trackers or sell your information. Taking part never affects admission,
         scholarships or financial aid.
+      </p>
+      <h2>Questions about your information?</h2>
+      <p>
+        {contactEmail ? (
+          <>
+            Contact us at{" "}
+            <a href={`mailto:${contactEmail}`} className="link break-words">
+              {contactEmail}
+            </a>
+            .
+          </>
+        ) : (
+          "A contact address will be added here before launch."
+        )}
       </p>
     </NarrowPage>
   );

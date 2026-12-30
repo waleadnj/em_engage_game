@@ -108,7 +108,8 @@ test("a player flies between stops, then turns flights off", async ({ page }) =>
   await page.keyboard.down("ArrowDown");
   await expect(page.getByText(/You caught \d+ of \d+ fish|No fish this time/)).toBeVisible({ timeout: 25_000 });
   await page.keyboard.up("ArrowDown");
-  expect(await page.evaluate(() => window.scrollY)).toBeLessThan(100);
+  // The arrow keys steer without scrolling the scene away.
+  expect((await page.getByRole("img", { name: /^Trail map/ }).boundingBox())!.y).toBeGreaterThanOrEqual(-1);
 
   await answer(page, true);
   await page.getByRole("button", { name: "Next stop" }).click();

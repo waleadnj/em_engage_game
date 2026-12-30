@@ -1,11 +1,13 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { answerSchema, attemptIdSchema, onboardingSchema, slugSchema } from "@/lib/validation";
+import { answerSchema, attemptIdSchema, onboardingSchema, profileSchema, slugSchema } from "@/lib/validation";
 import { auth } from "@/server/auth";
 import { runAction as run } from "@/server/run-action";
 import { completeOnboarding } from "@/server/services/onboarding";
+import { saveProfile } from "@/server/services/profile";
 import { finishAttempt, startAttempt, submitAnswer } from "@/server/services/quiz";
 
 export async function answerQuestion(input: unknown) {
@@ -28,11 +30,30 @@ export async function saveOnboarding(_: FormState, form: FormData): Promise<Form
   const input = {
     graduationYear: form.get("graduationYear"),
     interests: form.getAll("interests"),
+    leaderboardOptIn: form.get("leaderboardOptIn"),
     consent: form.get("consent"),
   };
   const result = await run("onboarding", onboardingSchema(), input, completeOnboarding);
   if (!result.ok) return { message: result.message };
+  // The header gains its menu once onboarding is done.
+  revalidatePath("/", "layout");
   redirect("/dashboard");
+}
+
+export type SavedState = { ok: boolean; message: string } | null;
+
+export async function saveSettings(_: SavedState, form: FormData): Promise<SavedState> {
+  const input = {
+    name: form.get("name"),
+    graduationYear: form.get("graduationYear"),
+    interests: form.getAll("interests"),
+    leaderboardOptIn: form.get("leaderboardOptIn"),
+  };
+  const result = await run("profile", profileSchema(), input, saveProfile);
+  if (!result.ok) return { ok: false, message: result.message };
+  // The header shows the display name.
+  revalidatePath("/", "layout");
+  return { ok: true, message: "Saved." };
 }
 
 export async function signOut() {

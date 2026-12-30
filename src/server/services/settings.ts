@@ -5,9 +5,19 @@ import { requirePermission, type Actor } from "@/server/permissions";
 const ROW = { id: 1 };
 
 /** Site-wide choices. Safe for anyone to read. */
-export async function getSettings(): Promise<{ flightsEnabled: boolean }> {
+export async function getSettings(): Promise<{ flightsEnabled: boolean; contactEmail: string | null }> {
   const row = await db.siteSettings.findUnique({ where: ROW });
-  return { flightsEnabled: row?.flightsEnabled ?? true };
+  return { flightsEnabled: row?.flightsEnabled ?? true, contactEmail: row?.contactEmail ?? null };
+}
+
+/** An empty address removes the contact line. */
+export async function setContactEmail(actor: Actor, email: string) {
+  requirePermission(actor, "content:publish");
+  const contactEmail = email || null;
+  await db.$transaction(async (tx) => {
+    await tx.siteSettings.upsert({ where: ROW, create: { ...ROW, contactEmail }, update: { contactEmail } });
+    await recordAudit(tx, actor, "contact_email_changed", { type: "SiteSettings", id: "1" }, "Privacy contact");
+  });
 }
 
 export async function setFlightsEnabled(actor: Actor, flightsEnabled: boolean) {

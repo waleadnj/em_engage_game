@@ -153,11 +153,11 @@ describe("stages", () => {
 });
 
 it("flights start on, and a publisher can switch them for the whole site", async () => {
-  expect(await getSettings()).toEqual({ flightsEnabled: true });
+  expect(await getSettings()).toMatchObject({ flightsEnabled: true });
   await setFlightsEnabled(publisher, false);
-  expect(await getSettings()).toEqual({ flightsEnabled: false });
+  expect(await getSettings()).toMatchObject({ flightsEnabled: false });
   await setFlightsEnabled(publisher, true);
-  expect(await getSettings()).toEqual({ flightsEnabled: true });
+  expect(await getSettings()).toMatchObject({ flightsEnabled: true });
   expect(await audits()).toEqual(["flights_turned_off", "flights_turned_on"]);
 });
 

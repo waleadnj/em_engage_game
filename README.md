@@ -55,7 +55,7 @@ You need Node 22.12 or later and PostgreSQL 16.
 
 ## Not included yet
 
-Password reset, profile and privacy settings, account deletion, leaderboards, editing of badges and levels, scheduled trails, and real email. Because real email is missing, the app refuses to start in production mode.
+Editing of badges and levels, scheduled trails, and real email. Because real email is missing, the app refuses to start in production mode.
 
 ## Documentation
 

@@ -38,3 +38,14 @@ test("a publisher turns flights off for everyone, then on again", async ({ page,
   await expect(player.getByRole("button", { name: "Take off" })).toBeVisible();
   await context.close();
 });
+
+test("a publisher sets the privacy contact that everyone sees", async ({ page }) => {
+  await signIn(page, "publisher@example.test");
+  await page.getByRole("link", { name: "Settings" }).click();
+  await page.getByLabel("Email").fill("privacy@example.test");
+  await page.getByRole("button", { name: "Save contact" }).click();
+  await expect(page.getByText("Saved.", { exact: true })).toBeVisible();
+  await page.goto("/privacy");
+  await expect(page.getByRole("link", { name: "privacy@example.test" })).toBeVisible();
+  await expectAccessible(page);
+});

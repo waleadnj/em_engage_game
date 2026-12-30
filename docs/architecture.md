@@ -117,7 +117,7 @@ Suggested missions use simple, explainable rules: published, in date, matching s
 | 1 | App shell, sign-in, roles, migrations, seed data | Permission tests pass and a student cannot reach admin |
 | **Proof of concept** | Phase 1 plus **one playable trivia mission**: onboarding, play, points once, level progress, one badge | You have played it and approved going on |
 | **Content editor** | Trails, stages, writer and publisher roles, people | Staff have used it to replace the sample content |
-| 2 | Rest of the student MVP | Student flows in §14 pass end to end |
+| 2 | Rest of the student MVP. Built: password reset, settings, history, leaderboard, privacy contact | Student flows in §14 pass end to end |
 | 3 | Rest of the admin MVP: badges and levels, participant search, audit log viewer | Admin flows in §14 pass end to end |
 | 4 | Accessibility, security, performance, backups, pilot checklist | §15 passes; staging only after approval |
 | 5 | Slate, parent enhancements, rewards | After pilot evidence |
@@ -129,9 +129,9 @@ The proof of concept takes one mission forward from Phase 2 so the game itself c
 | # | Issue | Proposed handling |
 |---|---|---|
 | 1 | Password reset and email verification need outgoing email, which the spec does not mention | Local dev outbox now; SMTP settings before a pilot |
-| 2 | Leaderboards "may" be included (§5.7), but changing visibility is an MVP flow (§14) | Build the simple weekly opt-in leaderboard, so the setting does something real |
+| 2 | Leaderboards "may" be included (§5.7), but changing visibility is an MVP flow (§14) | Built: a weekly leaderboard that students must opt into |
 | 3 | Counselors see "assigned" students, but no assignment entity exists | Add `CounselorAssignment`; the role sees nobody until assigned |
-| 4 | The ledger is immutable, but users can request deletion | Remove identity, keep de-identified ledger rows; the institution must confirm |
+| 4 | §3.2 and §6.7 ask for a visible way to request deletion | **Decided by the project owner:** no button. The privacy page gives an office contact, and an administrator can remove someone's information on request. Identity goes; anonymous ledger rows stay. The privacy office must confirm both |
 | 5 | Parent screens are §7, but the MVP flows in §14 omit parents | Parent role and separation in Phase 1; one sample parent mission; fuller experience in Phase 5 |
 | 6 | Explore content and events have screens but no admin flow in §14 | Basic editing in Phase 3 |
 | 7 | "Osprey" uses the institution's mascot, which §5.3 allows only with approval | The game is named Osprey Quest at the project owner's request. Confirm approval of the name and any mascot art before launch |

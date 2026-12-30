@@ -10,8 +10,10 @@ export const displayNameSchema = z
 
 export const PRIVACY_NOTICE_VERSION = "sample-1";
 
-export function onboardingSchema(currentYear = new Date().getFullYear()) {
-  return z.object({
+const checkbox = z.preprocess((value) => value === "yes", z.boolean());
+
+function profileFields(currentYear: number) {
+  return {
     graduationYear: z.preprocess(
       (value) => (value === "" || value === null ? undefined : value),
       z.coerce
@@ -22,6 +24,16 @@ export function onboardingSchema(currentYear = new Date().getFullYear()) {
         .optional(),
     ),
     interests: z.array(z.enum(INTEREST_KEYS)).max(INTEREST_KEYS.length),
+    leaderboardOptIn: checkbox,
+  };
+}
+
+export const profileSchema = (currentYear = new Date().getFullYear()) =>
+  z.object({ name: displayNameSchema, ...profileFields(currentYear) });
+
+export function onboardingSchema(currentYear = new Date().getFullYear()) {
+  return z.object({
+    ...profileFields(currentYear),
     consent: z.literal("yes", { error: "Please confirm that you have read the privacy notice." }),
   });
 }
@@ -34,6 +46,8 @@ export const stageSchema = z.object({
   name: z.string().trim().min(1, "Name the stage.").max(30, "Use 30 characters or fewer for the name."),
   description: z.string().trim().min(1, "Describe the stage.").max(160, "Use 160 characters or fewer for the description."),
 });
+
+export const contactEmailSchema = z.union([z.literal(""), z.email("Enter a full email address, or leave it blank.").max(254)]);
 
 export const slugSchema = z.string().regex(/^[a-z0-9-]{1,80}$/);
 

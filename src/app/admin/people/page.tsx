@@ -1,9 +1,9 @@
 import { redirect } from "next/navigation";
-import { changeRoleForm, changeStageForm } from "@/app/admin/actions";
+import { changeRoleForm, changeStageForm, removePersonForm, resetNameForm } from "@/app/admin/actions";
 import { ActionForm } from "@/components/admin/action-form";
 import { ROLE_LABELS } from "@/lib/roles";
 import { can, homePath } from "@/server/permissions";
-import { findPerson, listStaff } from "@/server/services/people";
+import { findPerson, listLeadersForReview, listStaff } from "@/server/services/people";
 import { listStages } from "@/server/services/stages";
 import { requireActor } from "@/server/session";
 
@@ -12,19 +12,23 @@ export const metadata = { title: "People" };
 // Counselor is left out until that role has something to do.
 const ASSIGNABLE = ["STUDENT", "PARENT", "CONTENT_AUTHOR", "CONTENT_ADMIN", "SYSTEM_ADMIN"] as const;
 
-export default async function PeoplePage({ searchParams }: { searchParams: Promise<{ email?: string | string[] }> }) {
+export default async function PeoplePage({ searchParams }: { searchParams: Promise<{ email?: string | string[]; done?: string }> }) {
   const actor = await requireActor();
   if (!can(actor, "people:manage")) redirect(homePath(actor));
-  const { email: raw } = await searchParams;
+  const { email: raw, done } = await searchParams;
   const email = typeof raw === "string" ? raw.slice(0, 254) : "";
-  const [staff, person, stages] = await Promise.all([
+  const [staff, person, stages, leaders] = await Promise.all([
     listStaff(actor),
     email ? findPerson(actor, email) : null,
     listStages(actor),
+    listLeadersForReview(actor),
   ]);
   return (
     <>
       <h1>People</h1>
+      <p role="status" className="mt-2 font-semibold text-good">
+        {done === "removed" ? "Their personal information was removed." : ""}
+      </p>
       <ul className="mt-3 grid max-w-prose gap-1 text-muted">
         <li>
           <strong className="text-ink">Writers</strong> create and edit trails, then send them for review.
@@ -99,9 +103,49 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
                 <button className="btn-quiet">Save stage</button>
               </ActionForm>
             )}
+            {(person.role === "STUDENT" || person.role === "PARENT") && (
+              <details>
+                <summary className="link w-fit cursor-pointer">Remove this person&apos;s information</summary>
+                <div className="mt-3 rounded-md border border-bad p-4">
+                  <p>
+                    Use this when someone asks for their information to be removed, and only after checking that the request is
+                    really from them. It deletes their email, name, password, profile and answers, and signs them out. Their
+                    points stay in your totals with no name attached. <strong>It can&apos;t be undone.</strong>
+                  </p>
+                  <ActionForm action={removePersonForm} values={{ userId: person.id }} className="mt-4 grid justify-items-start gap-3">
+                    <div className="w-full max-w-md">
+                      <label htmlFor="confirmEmail" className="font-semibold">
+                        Type their email to confirm
+                      </label>
+                      <input id="confirmEmail" name="confirmEmail" type="email" required autoComplete="off" className="input mt-1.5" />
+                    </div>
+                    <button className="btn-quiet text-bad">Remove information</button>
+                  </ActionForm>
+                </div>
+              </details>
+            )}
           </div>
         )}
       </section>
+
+      <h2 className="mt-10">Names on this week&apos;s leaderboard</h2>
+      <p className="mt-1 text-muted">Resetting a name replaces it with a number and takes the student off the leaderboard.</p>
+      {leaders.length === 0 ? (
+        <p className="mt-3">Nobody yet this week.</p>
+      ) : (
+        <ul className="panel mt-3 divide-y divide-line">
+          {leaders.map((leader) => (
+            <li key={leader.userId} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
+              <strong>{leader.name}</strong>
+              <ActionForm action={resetNameForm} values={{ userId: leader.userId }} confirm={`Reset the name "${leader.name}"?`}>
+                <button className="btn-small" aria-label={`Reset name: ${leader.name}`}>
+                  Reset name
+                </button>
+              </ActionForm>
+            </li>
+          ))}
+        </ul>
+      )}
 
       <h2 className="mt-10">Staff</h2>
       <ul className="panel mt-3 divide-y divide-line">
