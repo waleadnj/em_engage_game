@@ -8,6 +8,7 @@ import { trailContentSchema } from "@/lib/trail-content";
 import { directionSchema, idSchema, stageSchema } from "@/lib/validation";
 import { runAction, type ActionResult } from "@/server/run-action";
 import { changeRole, changeStudentStage } from "@/server/services/people";
+import { setFlightsEnabled } from "@/server/services/settings";
 import { deleteStage, moveStage, saveStage } from "@/server/services/stages";
 import {
   createTrail,
@@ -96,6 +97,13 @@ export async function moveStageForm(_: FormState, form: FormData) {
     moveStage(actor, id, direction),
   );
   return toState(result, "Moved.");
+}
+
+export async function setFlightsForm(_: FormState, form: FormData) {
+  const result = await runAction("set-flights", z.enum(["on", "off"]), form.get("flights"), (actor, flights) =>
+    setFlightsEnabled(actor, flights === "on"),
+  );
+  return toState(result, "Saved.");
 }
 
 // User IDs come from the sign-in library and aren't UUIDs.

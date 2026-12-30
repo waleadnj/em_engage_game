@@ -11,6 +11,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
     can(actor, "report:aggregate") && { href: "/admin", label: "Overview" },
     { href: "/admin/trails", label: "Trails" },
     { href: "/admin/stages", label: "Stages" },
+    can(actor, "content:publish") && { href: "/admin/settings", label: "Settings" },
     can(actor, "people:manage") && { href: "/admin/people", label: "People" },
   ].filter((link) => link !== false);
   return (

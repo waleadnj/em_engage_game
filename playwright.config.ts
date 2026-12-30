@@ -3,6 +3,8 @@ import { defineConfig, devices } from "@playwright/test";
 const port = 3100;
 const baseURL = `http://localhost:${port}`;
 
+const SITE_WIDE = /settings\.spec\.ts/;
+
 /** Runs against a production build (npm run build first) and its own database. */
 export default defineConfig({
   testDir: "tests/e2e",
@@ -13,8 +15,10 @@ export default defineConfig({
   },
   reporter: "list",
   projects: [
-    { name: "desktop", use: { ...devices["Desktop Chrome"] } },
-    { name: "phone", use: { ...devices["Pixel 7"] } },
+    { name: "desktop", testIgnore: SITE_WIDE, use: { ...devices["Desktop Chrome"] } },
+    { name: "phone", testIgnore: SITE_WIDE, use: { ...devices["Pixel 7"] } },
+    // Changes a setting that every other test depends on, so it runs last.
+    { name: "site-wide", testMatch: SITE_WIDE, dependencies: ["desktop", "phone"], use: { ...devices["Desktop Chrome"] } },
   ],
   webServer: {
     command: `npx prisma migrate deploy && npm run db:seed && npx next start -p ${port}`,

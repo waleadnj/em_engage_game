@@ -1,0 +1,34 @@
+import { redirect } from "next/navigation";
+import { setFlightsForm } from "@/app/admin/actions";
+import { ActionForm } from "@/components/admin/action-form";
+import { can, homePath } from "@/server/permissions";
+import { getSettings } from "@/server/services/settings";
+import { requireActor } from "@/server/session";
+
+export const metadata = { title: "Settings" };
+
+export default async function SettingsPage() {
+  const actor = await requireActor();
+  if (!can(actor, "content:publish")) redirect(homePath(actor));
+  const { flightsEnabled } = await getSettings();
+  return (
+    <>
+      <h1>Settings</h1>
+      <section className="panel mt-6 max-w-2xl p-5 sm:p-6" aria-labelledby="flights">
+        <h2 id="flights">Flights between stops</h2>
+        <p className="mt-2 leading-relaxed">
+          Players steer the osprey to the next stop for about 15 seconds. With flights off, they go straight to the next
+          question. Points, badges and progress stay the same either way.
+        </p>
+        <p className="mt-3 text-lg font-bold">Flights are {flightsEnabled ? "on" : "off"} for everyone.</p>
+        <ActionForm action={setFlightsForm} values={{ flights: flightsEnabled ? "off" : "on" }} className="mt-4 grid justify-items-start gap-3">
+          <button className={flightsEnabled ? "btn-quiet" : "btn"}>Turn flights {flightsEnabled ? "off" : "on"}</button>
+        </ActionForm>
+        <p className="mt-4 text-sm text-muted">
+          A change applies the next time someone opens or reloads a trail. While flights are on, each player can still skip
+          them or turn them off for themselves.
+        </p>
+      </section>
+    </>
+  );
+}

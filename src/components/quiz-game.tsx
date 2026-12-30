@@ -23,6 +23,8 @@ type Props = {
   attempt: AttemptView;
   onAnswer: (input: { attemptId: string; questionId: string; optionId: string }) => Promise<ActionResult<Feedback>>;
   onFinish: (attemptId: string) => Promise<ActionResult<AttemptResult>>;
+  /** The site-wide switch. Players can also turn flights off for themselves. */
+  flightsEnabled?: boolean;
   /** Set when an editor is trying a trail out. Nothing is saved. */
   previewExit?: string;
 };
@@ -36,7 +38,7 @@ const wantsFlights = () =>
   !settingIsOn("motion-paused") &&
   !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-export function QuizGame({ attempt, onAnswer, onFinish, previewExit }: Props) {
+export function QuizGame({ attempt, onAnswer, onFinish, flightsEnabled = false, previewExit }: Props) {
   const [answers, setAnswers] = useState(() => attempt.stops.map((stop) => stop.feedback));
   const [index, setIndex] = useState(() => {
     const next = answers.indexOf(null);
@@ -111,7 +113,7 @@ export function QuizGame({ attempt, onAnswer, onFinish, previewExit }: Props) {
     setMessage(null);
     if (!isLast) {
       sound.play("select");
-      if (previewExit || !wantsFlights()) return arrive(index + 1, null);
+      if (!flightsEnabled || !wantsFlights()) return arrive(index + 1, null);
       return setFlight({ to: index + 1, seed: Math.floor(Math.random() * 2 ** 32) });
     }
     startTransition(async () => {

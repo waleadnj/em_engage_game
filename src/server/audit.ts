@@ -11,14 +11,16 @@ type Action =
   | "stage_updated"
   | "stage_deleted"
   | "role_granted"
-  | "student_stage_changed";
+  | "student_stage_changed"
+  | "flights_turned_on"
+  | "flights_turned_off";
 
 /** Summaries name the thing that changed. Never include emails, names of people, or full records. */
 export async function recordAudit(
   tx: Tx,
   actor: Actor,
   action: Action,
-  entity: { type: "Mission" | "Stage" | "User"; id: string },
+  entity: { type: "Mission" | "Stage" | "User" | "SiteSettings"; id: string },
   summary: string,
 ) {
   await tx.auditLog.create({

@@ -5,6 +5,7 @@ import type { Actor } from "@/server/permissions";
 import { changeRole, changeStudentStage, findPerson, listStaff } from "@/server/services/people";
 import { listMissions } from "@/server/services/missions";
 import { finishAttempt, getAttempt, startAttempt, submitAnswer } from "@/server/services/quiz";
+import { getSettings, setFlightsEnabled } from "@/server/services/settings";
 import { deleteStage, listStages, moveStage, saveStage } from "@/server/services/stages";
 import {
   createTrail,
@@ -151,6 +152,15 @@ describe("stages", () => {
   });
 });
 
+it("flights start on, and a publisher can switch them for the whole site", async () => {
+  expect(await getSettings()).toEqual({ flightsEnabled: true });
+  await setFlightsEnabled(publisher, false);
+  expect(await getSettings()).toEqual({ flightsEnabled: false });
+  await setFlightsEnabled(publisher, true);
+  expect(await getSettings()).toEqual({ flightsEnabled: true });
+  expect(await audits()).toEqual(["flights_turned_off", "flights_turned_on"]);
+});
+
 describe("who can do what", () => {
   it.each(["STUDENT", "PARENT", "COUNSELOR"] as const)("%s cannot see or change content", async (role) => {
     const actor = await createActor(role);
@@ -165,7 +175,7 @@ describe("who can do what", () => {
     }
   });
 
-  it("writers cannot publish, hide, reorder, edit stages or manage people", async () => {
+  it("writers cannot publish, hide, reorder, edit stages, change settings or manage people", async () => {
     const id = await stageId("Discover");
     for (const attempt of [
       () => publishTrail(writer, trailId, 1),
@@ -175,6 +185,7 @@ describe("who can do what", () => {
       () => saveStage(writer, { id, name: "x", description: "x" }),
       () => deleteStage(writer, id),
       () => moveStage(writer, id, "up"),
+      () => setFlightsEnabled(writer, false),
       () => listStaff(writer),
     ]) {
       await expect(attempt()).rejects.toMatchObject({ code: "FORBIDDEN" });

@@ -4,6 +4,7 @@ import { QuizGame } from "@/components/quiz-game";
 import { AppError } from "@/lib/errors";
 import { attemptIdSchema } from "@/lib/validation";
 import { getAttempt } from "@/server/services/quiz";
+import { getSettings } from "@/server/services/settings";
 import { requirePlayer } from "@/server/session";
 
 export const metadata = { title: "Play" };
@@ -16,5 +17,6 @@ export default async function PlayPage({ params }: { params: Promise<{ attemptId
     if (error instanceof AppError && error.code === "NOT_FOUND") notFound();
     throw error;
   });
-  return <QuizGame key={attempt.id} attempt={attempt} onAnswer={answerQuestion} onFinish={finishQuiz} />;
+  const { flightsEnabled } = await getSettings();
+  return <QuizGame key={attempt.id} attempt={attempt} onAnswer={answerQuestion} onFinish={finishQuiz} flightsEnabled={flightsEnabled} />;
 }

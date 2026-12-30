@@ -16,7 +16,7 @@ Checked on the server in every service function. Anything not listed is denied.
 | Play student trails | Yes | No | No | No | No | No |
 | Play parent trails | No | Yes | No | No | No | No |
 | Write and preview trails | No | No | No | Yes | Yes | Yes |
-| Publish, hide, and order trails; edit stages | No | No | No | No | Yes | Yes |
+| Publish, hide, and order trails; edit stages; turn flights on or off | No | No | No | No | Yes | Yes |
 | Aggregate reports | No | No | No | No | Yes | Yes |
 | Change roles and a student's stage | No | No | No | No | No | Yes |
 | See a student's engagement summary (planned) | Own | No | Assigned only | No | No | Yes |

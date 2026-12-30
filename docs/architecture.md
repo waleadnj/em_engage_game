@@ -102,6 +102,7 @@ Suggested missions use simple, explainable rules: published, in date, matching s
 - After each question, the player can steer the osprey to the next nest for about 15 seconds. `src/components/flight/flight-sim.ts` holds the rules, with no drawing, so they are tested directly. One test searches every choice of controls to confirm that generated courses can be flown without a hit.
 - Flights never affect points, badges, or levels, so reflexes and disabilities give nobody an advantage or disadvantage.
 - Every flight can be skipped, paused, or turned off for good. They never appear for people who pause motion or ask their device for less of it, or in staff previews.
+- Publishers and administrators can turn flights off for the whole site under Settings.
 - Fish counts and the personal best stay in the player's browser. Nothing about flights is sent to the server.
 
 ### CRM boundary

@@ -2,11 +2,13 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PixelScene } from "@/components/scene/pixel-scene";
 import { homePath } from "@/server/permissions";
+import { getSettings } from "@/server/services/settings";
 import { getActor } from "@/server/session";
 
 export default async function TitleScreen() {
   const actor = await getActor();
   if (actor) redirect(homePath(actor));
+  const { flightsEnabled } = await getSettings();
   return (
     <>
       <section className="relative">
@@ -33,7 +35,7 @@ export default async function TitleScreen() {
       </section>
       <section className="mx-auto max-w-2xl px-5 py-12 text-lg leading-relaxed">
         <p>
-          Fly from nest to nest, catch fish on the way, and answer a question at each stop. You&apos;ll pick
+          Fly from nest to nest{flightsEnabled && ", catch fish on the way,"} and answer a question at each stop. You&apos;ll pick
           up how college really works on the way. Most trails take about three minutes, and there&apos;s no timer.
         </p>
         <p className="mt-4 text-muted">

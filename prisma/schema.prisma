@@ -326,6 +326,15 @@ model UserLevel {
   @@unique([userId, levelId])
 }
 
+// ---------- Site-wide choices ----------
+
+/// At most one row. Until someone changes a setting there is none, and the defaults apply.
+model SiteSettings {
+  id             Int      @id @default(1)
+  flightsEnabled Boolean  @default(true)
+  updatedAt      DateTime @updatedAt
+}
+
 // ---------- Measurement and audit ----------
 
 model EngagementEvent {

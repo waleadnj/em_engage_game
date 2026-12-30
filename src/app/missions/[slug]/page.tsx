@@ -3,6 +3,7 @@ import { NarrowPage } from "@/components/narrow-page";
 import { FlightsToggle } from "@/components/flight/flights-toggle";
 import { StartMissionButton } from "@/components/start-mission-button";
 import { listMissions } from "@/server/services/missions";
+import { getSettings } from "@/server/services/settings";
 import { requirePlayer } from "@/server/session";
 
 export const metadata = { title: "Trail" };
@@ -12,6 +13,7 @@ export default async function MissionPage({ params }: { params: Promise<{ slug: 
   const { slug } = await params;
   const mission = (await listMissions(actor)).find((candidate) => candidate.slug === slug);
   if (!mission) notFound();
+  const { flightsEnabled } = await getSettings();
   const done = mission.state === "COMPLETED";
   return (
     <NarrowPage title={mission.title}>
@@ -28,7 +30,7 @@ export default async function MissionPage({ params }: { params: Promise<{ slug: 
             : `Reach the last stop to earn ${mission.pointValue} points, however many you get right.`}
         </li>
       </ul>
-      <FlightsToggle />
+      {flightsEnabled && <FlightsToggle />}
       <StartMissionButton
         slug={slug}
         label={done ? "Start a practice run" : mission.state === "IN_PROGRESS" ? "Carry on" : "Start the trail"}
