@@ -13,8 +13,9 @@ export default async function OnboardingPage() {
   return (
     <NarrowPage title={`Welcome, ${actor.name}`}>
       <p>
-        Each trail has a few stops with a question at every one. Finish a trail to earn points, reach new levels and
-        collect badges. Wrong answers still move you forward, and you can replay any trail for practice.
+        Each trail has a few stops with a question at every one. You earn points for
+        finishing and for every right answer, which lead to new levels and badges. Wrong answers still move you forward, and
+        you can replay any trail to beat your best score.
       </p>
       <p>
         We save your answers and progress so you can carry on later. Taking part is up to you, and it never affects

@@ -112,18 +112,18 @@ describe("games in progress", () => {
     const before = await getAttempt(student, attemptId);
 
     const stops = content.stops.slice(0, 2).map((stop) => ({ ...stop, name: "Changed" }));
-    const revision = await saveDraft(publisher, trailId, 0, { ...content, stops, pointValue: 300 });
+    const revision = await saveDraft(publisher, trailId, 0, { ...content, stops, finishPoints: 300 });
     await publishTrail(publisher, trailId, revision);
 
     expect(await getAttempt(student, attemptId)).toEqual(before);
     for (const { question } of before.stops) {
       await submitAnswer(student, { attemptId, questionId: question.id, optionId: await optionFor(question.id, true) });
     }
-    expect(await finishAttempt(student, attemptId)).toMatchObject({ score: 5, total: 5, pointsEarned: 100 });
+    expect(await finishAttempt(student, attemptId)).toMatchObject({ score: 5, total: 5, points: { finish: 50, answers: 100 } });
 
     const again = await getAttempt(student, await startAttempt(student, STUDENT_MISSION));
     expect(again.stops.map((stop) => stop.name)).toEqual(["Changed", "Changed"]);
-    expect(again.practice).toBe(true);
+    expect(again.replay).toBe(true);
   });
 
   it("cannot start once a trail is hidden", async () => {

@@ -37,7 +37,7 @@ Roles: `STUDENT`, `PARENT`, `COUNSELOR`, `CONTENT_AUTHOR` (writer), `CONTENT_ADM
 | QuizAnswer + | attemptId, questionId, optionId, isCorrect, answeredAt | Unique on (attemptId, questionId). Never updated |
 | WeeklyChallenge + | missionId, startAt, endAt, status | Optional for students |
 
-`content` holds the title, description, audience, stages, points, minutes, and stops. Each stop has a name, optional reading, optional video with transcript, and one or more questions. `src/lib/trail-content.ts` defines and checks it. The correct answer is never sent to a player before their answer is locked.
+`content` holds the title, description, audience, stages, points for finishing, points per correct answer, minutes, and stops. Each stop has a name, optional reading, optional video with transcript, and one or more questions. `src/lib/trail-content.ts` defines and checks it. The correct answer is never sent to a player before their answer is locked.
 
 `periodKey` is `once` for normal trails, or the day or week for repeatable ones later.
 
@@ -45,7 +45,7 @@ Roles: `STUDENT`, `PARENT`, `COUNSELOR`, `CONTENT_AUTHOR` (writer), `CONTENT_ADM
 
 | Entity | Key fields | Rules |
 |---|---|---|
-| PointTransaction | userId, amount, reason, missionId?, adminActorId?, idempotencyKey, createdAt | **Append-only.** Key unique. An adjustment needs an admin and a reason |
+| PointTransaction | userId, kind (trail finished, correct answers, adjustment), amount, reason, missionId?, adminActorId?, idempotencyKey, createdAt | **Append-only.** Key unique. An adjustment needs an admin and a reason |
 | Badge | name, description, icon, criteria, status | Criteria come from a fixed set of rule types |
 | UserBadge | userId, badgeId, earnedAt | Unique pair. Never removed by a criteria change |
 | Level | name, minimumPoints, displayOrder | Thresholds unique and increasing |

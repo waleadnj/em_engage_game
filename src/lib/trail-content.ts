@@ -16,8 +16,9 @@ export const LIMITS = {
   maxQuestions: 10,
   minOptions: 2,
   maxOptions: 5,
-  minPoints: 10,
-  maxPoints: 500,
+  minFinishPoints: 10,
+  maxFinishPoints: 500,
+  maxAnswerPoints: 100,
 } as const;
 
 const id = z.uuid();
@@ -49,7 +50,10 @@ export const trailContentSchema = z
     description: text(LIMITS.description),
     audience: z.enum(["STUDENT", "PARENT"]),
     stageIds: z.array(id).max(20),
-    pointValue: z.number().int().min(0).max(LIMITS.maxPoints),
+    /** Earned once, for reaching the end. */
+    finishPoints: z.number().int().min(0).max(LIMITS.maxFinishPoints),
+    /** Earned for each correct answer. Replays earn only what beats the best score so far. */
+    answerPoints: z.number().int().min(0).max(LIMITS.maxAnswerPoints),
     estimatedMinutes: z.number().int().min(0).max(120),
     stops: z.array(stop).max(LIMITS.maxStops),
   })
@@ -84,10 +88,14 @@ export const newTrail = (): TrailContent => ({
   description: "",
   audience: "STUDENT",
   stageIds: [],
-  pointValue: 100,
+  finishPoints: 50,
+  answerPoints: 20,
   estimatedMinutes: 3,
   stops: [newStop(), newStop()],
 });
+
+export const mostPoints = (content: Pick<TrailContent, "finishPoints" | "answerPoints" | "stops">) =>
+  content.finishPoints + content.answerPoints * content.stops.length;
 
 export type Video = { provider: "YouTube" | "Vimeo"; embedUrl: string };
 
@@ -135,7 +143,9 @@ export function findProblems(content: TrailContent): Problem[] {
   if (content.audience === "STUDENT" && content.stageIds.length === 0) {
     add("Trail details", "Choose at least one enrollment stage.");
   }
-  if (content.pointValue < LIMITS.minPoints) add("Trail details", `Give at least ${LIMITS.minPoints} points.`);
+  if (content.finishPoints < LIMITS.minFinishPoints) {
+    add("Trail details", `Give at least ${LIMITS.minFinishPoints} points for finishing.`);
+  }
   if (content.estimatedMinutes < 1) add("Trail details", "Set how many minutes it takes.");
   if (content.stops.length < LIMITS.minStops) add("Stops", `Add at least ${LIMITS.minStops} stops.`);
 

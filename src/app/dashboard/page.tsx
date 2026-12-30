@@ -6,7 +6,7 @@ import { requirePlayer } from "@/server/session";
 
 export const metadata = { title: "Your quest" };
 
-const ACTION = { NOT_STARTED: "Start the trail", IN_PROGRESS: "Carry on", COMPLETED: "Practice again" };
+const ACTION = { NOT_STARTED: "Start the trail", IN_PROGRESS: "Carry on", COMPLETED: "Play again" };
 
 /** Blocks in the level meter. */
 const METER = 20;
@@ -76,7 +76,9 @@ export default async function DashboardPage() {
                   </Link>
                   <p className="font-game text-lg leading-none text-sky">
                     {mission.stopCount} stops, {mission.estimatedMinutes} min,{" "}
-                    {mission.state === "COMPLETED" ? "cleared" : `${mission.pointValue} points`}
+                    {mission.state === "COMPLETED"
+                      ? `${mission.pointsEarned} points earned`
+                      : `up to ${mission.mostPoints} points`}
                   </p>
                 </div>
               </li>

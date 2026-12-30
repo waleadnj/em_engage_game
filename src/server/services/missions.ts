@@ -1,6 +1,6 @@
 import { db, type Tx } from "@/lib/db";
 import { AppError } from "@/lib/errors";
-import { trailContentSchema, type TrailContent } from "@/lib/trail-content";
+import { mostPoints, trailContentSchema, type TrailContent } from "@/lib/trail-content";
 import { requirePermission, type Actor } from "@/server/permissions";
 
 export type OpenMission = { id: string; slug: string; versionId: string; content: TrailContent };
@@ -42,16 +42,21 @@ export async function findEligibleMission(tx: Tx, actor: Actor, where: { slug: s
 }
 
 export async function listMissions(actor: Actor) {
-  const [missions, completions] = await Promise.all([
+  const [missions, completions, earned] = await Promise.all([
     openMissions(db, actor),
     db.missionCompletion.findMany({ where: { userId: actor.id }, select: { missionId: true, status: true } }),
+    db.pointTransaction.groupBy({ by: ["missionId"], where: { userId: actor.id }, _sum: { amount: true } }),
   ]);
   const stateOf = new Map(completions.map((completion) => [completion.missionId, completion.status]));
+  const pointsFrom = new Map(earned.map(({ missionId, _sum }) => [missionId, _sum.amount ?? 0]));
   return missions.map(({ id, slug, content }) => ({
     slug,
     title: content.title,
     description: content.description,
-    pointValue: content.pointValue,
+    finishPoints: content.finishPoints,
+    answerPoints: content.answerPoints,
+    mostPoints: mostPoints(content),
+    pointsEarned: pointsFrom.get(id) ?? 0,
     estimatedMinutes: content.estimatedMinutes,
     stopCount: content.stops.length,
     hasMaterial: content.stops.some((stop) => stop.reading.trim() || stop.videoUrl.trim()),

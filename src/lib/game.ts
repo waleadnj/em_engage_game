@@ -16,9 +16,9 @@ export type StopView = {
 
 export type AttemptView = {
   id: string;
-  mission: { slug: string; title: string; pointValue: number };
-  /** True when this trail's points were already awarded. */
-  practice: boolean;
+  mission: { slug: string; title: string };
+  /** True when they have finished this trail before. */
+  replay: boolean;
   finished: boolean;
   stops: StopView[];
 };
@@ -26,7 +26,10 @@ export type AttemptView = {
 export type AttemptResult = {
   score: number;
   total: number;
-  pointsEarned: number;
+  /** What this run added. A replay adds only what beats the best run before it. */
+  points: { finish: number; answers: number };
+  /** The best score before this run, or null on a first run. */
+  previousBest: number | null;
   newLevel: string | null;
   newBadges: { name: string; description: string }[];
 };

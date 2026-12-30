@@ -116,5 +116,5 @@ test("a trail goes from writer to publisher to student", async ({ page }) => {
   await page.getByLabel("Wrong", { exact: true }).check();
   await page.getByRole("button", { name: "Lock in answer" }).click();
   await page.getByRole("button", { name: "See your results" }).click();
-  await expect(page.getByText("+100 points")).toBeVisible();
+  await expect(page.getByText("+70 points")).toBeVisible();
 });

@@ -23,6 +23,8 @@ To add a colleague: they create an ordinary account and confirm their email. An 
 
 **Flights:** players can steer the osprey between stops. These appear on their own, so there is nothing to set up. Previews leave them out. Don't count them in the minutes. To turn them off for everyone, see **Settings** below.
 
+**Points:** set how many a player earns for finishing, and how many for each correct answer. The editor shows the most a perfect run can earn. Replays add points only when a player beats their best score.
+
 **Several questions at one stop:** each game picks one at random, which makes replays more interesting.
 
 **Videos:** paste a YouTube or Vimeo link. A transcript is required. Check that the video has captions.

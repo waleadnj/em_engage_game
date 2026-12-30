@@ -8,6 +8,7 @@ import { ProblemList } from "@/components/admin/problem-list";
 import { FormMessage } from "@/components/form-message";
 import {
   LIMITS,
+  mostPoints,
   newQuestion,
   newStop,
   parseVideo,
@@ -165,22 +166,33 @@ export function TrailEditor({ trail, stages }: { trail: TrailForEditing; stages:
               </div>
             </fieldset>
           )}
-          <div className="grid gap-5 sm:grid-cols-2">
+          <div className="grid items-end gap-5 sm:grid-cols-3">
             <Whole
               label="Points for finishing"
-              hint={`${LIMITS.minPoints} to ${LIMITS.maxPoints}. Everyone who finishes earns the same.`}
-              value={content.pointValue}
-              max={LIMITS.maxPoints}
-              onChange={(pointValue) => change({ pointValue })}
+              hint={`${LIMITS.minFinishPoints} to ${LIMITS.maxFinishPoints}, earned once.`}
+              value={content.finishPoints}
+              max={LIMITS.maxFinishPoints}
+              onChange={(finishPoints) => change({ finishPoints })}
+            />
+            <Whole
+              label="Points per correct answer"
+              hint={`Up to ${LIMITS.maxAnswerPoints}, or blank for none.`}
+              value={content.answerPoints}
+              max={LIMITS.maxAnswerPoints}
+              onChange={(answerPoints) => change({ answerPoints })}
             />
             <Whole
               label="About how many minutes?"
-              hint="Include reading and watching time."
+              hint="Include reading and watching."
               value={content.estimatedMinutes}
               max={120}
               onChange={(estimatedMinutes) => change({ estimatedMinutes })}
             />
           </div>
+          <p>
+            A perfect run earns <strong>{mostPoints(content)} points</strong>. Replays earn points only for beating the
+            player&apos;s best score.
+          </p>
         </Section>
 
         {content.stops.map((stop, index) => (

@@ -23,7 +23,7 @@ async function answer(page: Page, correct: boolean, keyboard = false) {
   await expect(page.getByText(question.explanation)).toBeVisible();
 }
 
-test("a student registers, plays, earns points once and replays for practice", async ({ page }) => {
+test("a student registers, plays, earns points once and replays", async ({ page }) => {
   const problems: string[] = [];
   page.on("pageerror", (error) => problems.push(error.message));
   page.on("console", (message) => message.type() === "error" && problems.push(message.text()));
@@ -70,20 +70,21 @@ test("a student registers, plays, earns points once and replays for practice", a
   await page.getByRole("button", { name: "See your results" }).click();
 
   await expect(page.getByRole("heading", { name: "Great run!" })).toBeFocused();
-  await expect(page.getByText("+100 points")).toBeVisible();
+  await expect(page.getByText("+130 points")).toBeVisible();
+  await expect(page.getByRole("definition")).toHaveText(["50", "80"]);
   await expect(page.getByText("Level up: Explorer")).toBeVisible();
   await expect(page.getByText("New badge: Trivia Champion")).toBeVisible();
   await expectAccessible(page);
 
   await page.reload();
   await expect(page.getByText("You got 4 of 5 right.")).toBeVisible();
-  await expect(page.getByText("+100 points")).toBeHidden();
+  await expect(page.getByText("+130 points")).toBeHidden();
 
-  await page.getByRole("button", { name: "Play again for practice" }).click();
-  await expect(page.getByText("Stop 1 of 5: Library, practice run")).toBeVisible();
+  await page.getByRole("button", { name: "Play again" }).click();
+  await expect(page.getByText("Stop 1 of 5: Library, replay")).toBeVisible();
   await page.goto("/dashboard");
   await expect(page.getByRole("heading", { name: "Level 2: Explorer" })).toBeVisible();
-  await expect(page.getByText("100 points", { exact: true })).toBeVisible();
+  await expect(page.getByText("130 points", { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.getByRole("link", { name: "Create account" })).toBeVisible();

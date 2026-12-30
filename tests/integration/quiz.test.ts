@@ -31,7 +31,8 @@ describe("points", () => {
     expect(await play(student)).toEqual({
       score: 5,
       total: 5,
-      pointsEarned: 100,
+      points: { finish: 50, answers: 100 },
+      previousBest: null,
       newLevel: "Explorer",
       newBadges: expect.arrayContaining([
         expect.objectContaining({ name: "First Steps" }),
@@ -39,7 +40,7 @@ describe("points", () => {
       ]),
     });
     const progress = await getProgress(student);
-    expect(progress).toMatchObject({ points: 100, level: { number: 2, name: "Explorer" }, next: { pointsToGo: 300 } });
+    expect(progress).toMatchObject({ points: 150, level: { number: 2, name: "Explorer" }, next: { pointsToGo: 250 } });
   });
 
   it("awards once when ten finish requests arrive together", async () => {
@@ -48,22 +49,38 @@ describe("points", () => {
     await answerAll(student, attemptId);
     const results = await Promise.all(Array.from({ length: 10 }, () => finishAttempt(student, attemptId)));
 
-    expect(results.filter((result) => result.pointsEarned > 0)).toHaveLength(1);
+    expect(results.filter((result) => result.points.finish + result.points.answers > 0)).toHaveLength(1);
     expect(results.every((result) => result.score === 5)).toBe(true);
-    expect(await db.pointTransaction.count({ where: { userId: student.id } })).toBe(1);
+    expect((await getProgress(student)).points).toBe(150);
+    expect(await db.pointTransaction.count({ where: { userId: student.id } })).toBe(2);
     expect(await db.userBadge.count({ where: { userId: student.id } })).toBe(2);
     expect(await db.engagementEvent.count({ where: { userId: student.id, eventName: "mission_completed" } })).toBe(1);
   });
 
-  it("gives no points for a practice run, which can still earn a badge", async () => {
-    const student = await createActor();
-    const first = await play(student, 2);
-    expect(first.newBadges.map((badge) => badge.name)).toEqual(["First Steps"]);
+  it("pays for finishing and for each correct answer separately", async () => {
+    for (const [correct, answers] of [[0, 0], [1, 20], [3, 60]] as const) {
+      const student = await createActor();
+      expect(await play(student, correct)).toMatchObject({ score: correct, points: { finish: 50, answers } });
+      expect((await getProgress(student)).points).toBe(50 + answers);
+    }
+  });
 
-    const second = await play(student, 5);
-    expect(second).toMatchObject({ pointsEarned: 0, newLevel: null });
-    expect(second.newBadges.map((badge) => badge.name)).toEqual(["Trivia Champion"]);
-    expect((await getProgress(student)).points).toBe(100);
+  it("pays a replay only for beating the best score, up to the trail's most", async () => {
+    const student = await createActor();
+    const runs = [];
+    for (const correct of [2, 1, 2, 4, 3, 5, 5]) runs.push(await play(student, correct));
+    expect(runs.map((run) => run.points)).toEqual(
+      [[50, 40], [0, 0], [0, 0], [0, 40], [0, 0], [0, 20], [0, 0]].map(([finish, answers]) => ({ finish, answers })),
+    );
+    expect(runs.map((run) => run.previousBest)).toEqual([null, 2, 2, 2, 4, 4, 5]);
+    expect((await getProgress(student)).points).toBe(150);
+    expect(await listMissions(student)).toMatchObject([{ pointsEarned: 150, mostPoints: 150 }]);
+  });
+
+  it("lets a replay earn a badge", async () => {
+    const student = await createActor();
+    expect((await play(student, 2)).newBadges.map((badge) => badge.name)).toEqual(["First Steps"]);
+    expect((await play(student, 5)).newBadges.map((badge) => badge.name)).toEqual(["Trivia Champion"]);
   });
 
   it("does not finish until every question is answered", async () => {

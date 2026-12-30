@@ -47,7 +47,7 @@ describe("settings and history", () => {
     await play(student, 2);
     await play(student, 4);
     await play(student, 3);
-    expect(await getHistory(student)).toMatchObject([{ points: 100, runs: 3, best: { score: 4, total: 5 } }]);
+    expect(await getHistory(student)).toMatchObject([{ points: 130, runs: 3, best: { score: 4, total: 5 } }]);
     expect(await getHistory(await createActor())).toEqual([]);
   });
 });
@@ -59,7 +59,7 @@ describe("leaderboard", () => {
     await play(shown);
     await play(hidden);
     const board = await getLeaderboard(hidden);
-    expect(board).toEqual({ optedIn: false, leaders: [{ place: 1, name: "Sky", points: 100, isYou: false }] });
+    expect(board).toEqual({ optedIn: false, leaders: [{ place: 1, name: "Sky", points: 150, isYou: false }] });
     expect(JSON.stringify(board)).not.toContain(shown.id);
     expect((await getLeaderboard(shown)).leaders[0]!.isYou).toBe(true);
 
@@ -71,7 +71,7 @@ describe("leaderboard", () => {
     const [a, b, old, suspended] = await Promise.all([1, 2, 3, 4].map(() => createActor()));
     for (const student of [a!, b!, old!, suspended!]) await saveProfile(student, settings);
     const points = (student: Actor, amount: number, createdAt = new Date()) =>
-      db.pointTransaction.create({ data: { userId: student.id, amount, reason: "t", idempotencyKey: crypto.randomUUID(), createdAt } });
+      db.pointTransaction.create({ data: { userId: student.id, amount, kind: "ADJUSTMENT", reason: "t", idempotencyKey: crypto.randomUUID(), createdAt } });
     await points(a!, 50);
     await points(b!, 50);
     await points(old!, 500, new Date(Date.now() - 8 * 24 * 60 * 60 * 1000));
@@ -133,7 +133,7 @@ describe("removing someone's information", () => {
     ]) {
       expect(await count).toBe(0);
     }
-    expect(await db.pointTransaction.count({ where: { userId: id } })).toBe(1);
+    expect(await db.pointTransaction.count({ where: { userId: id } })).toBe(2);
     expect((await getOverview(admin)).missions[0]).toMatchObject({ completed: 1 });
     expect(await findPerson(admin, email)).toBeNull();
     expect((await post("/sign-in/email", { email, password: "a-long-password" })).status).toBe(401);

@@ -166,7 +166,8 @@ export const missions: { slug: string; content: Omit<TrailContent, "stageIds"> }
       title: "The College Know-How Trail",
       description: "Five stops, five questions. Find out how college works before you get there.",
       audience: "STUDENT",
-      pointValue: 100,
+      finishPoints: 50,
+      answerPoints: 20,
       estimatedMinutes: 3,
       stops: trail([
         {
@@ -189,7 +190,8 @@ export const missions: { slug: string; content: Omit<TrailContent, "stageIds"> }
       title: "The Family Know-How Trail",
       description: "Five stops on aid, support and what changes when your student starts college.",
       audience: "PARENT",
-      pointValue: 100,
+      finishPoints: 50,
+      answerPoints: 20,
       estimatedMinutes: 3,
       stops: trail(
         ["Library", "Lecture hall", "The quad", "Studio", "Stadium"].map((name, index) => ({ name, from: "Family", pick: [index] })),
@@ -214,7 +216,7 @@ export const badges = [
   },
   {
     name: "Trivia Champion",
-    description: "Score at least 4 out of 5 on any trail. Practice runs count.",
+    description: "Score at least 4 out of 5 on any trail. Replays count.",
     criteria: { type: "quiz_score", minPercent: 80 },
   },
 ];

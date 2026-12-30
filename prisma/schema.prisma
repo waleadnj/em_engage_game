@@ -41,6 +41,12 @@ enum PublicationStatus {
   ARCHIVED
 }
 
+enum PointKind {
+  TRAIL_FINISHED
+  CORRECT_ANSWERS
+  ADJUSTMENT
+}
+
 enum CompletionStatus {
   IN_PROGRESS
   COMPLETED
@@ -274,6 +280,7 @@ model PointTransaction {
   id             String   @id @default(uuid())
   userId         String
   user           User     @relation("PointOwner", fields: [userId], references: [id], onDelete: Restrict)
+  kind           PointKind
   amount         Int
   reason         String
   missionId      String?

@@ -186,7 +186,7 @@ export function QuizGame({ attempt, onAnswer, onFinish, flightsEnabled = false, 
             <p className="flex flex-wrap items-center justify-between gap-2 font-game text-lg leading-none text-sky">
               <span>
                 Stop {index + 1} of {attempt.stops.length}: {stop.name}
-                {attempt.practice && ", practice run"}
+                {attempt.replay && ", replay"}
               </span>
               {streak >= 2 && <span className="rounded-full bg-sun px-3 py-1.5 text-black">{streak} in a row</span>}
             </p>
@@ -295,6 +295,39 @@ function headline(score: number, total: number) {
   return "You made it to the end!";
 }
 
+function Points({ result, preview }: { result: AttemptResult; preview: boolean }) {
+  const { score, total, points, previousBest } = result;
+  const earned = points.finish + points.answers;
+  if (earned === 0 && !preview) {
+    return (
+      <p className="mt-4 text-lg">
+        {previousBest === total
+          ? "You've already earned every point here."
+          : `No new points this time. Beat your best of ${previousBest ?? score} to earn more.`}
+      </p>
+    );
+  }
+  return (
+    <div className="mt-6">
+      <p className="animate-stamp font-game text-4xl leading-none text-white">+{earned} points</p>
+      <dl className="mx-auto mt-4 grid w-fit grid-cols-[auto_auto] gap-x-8 gap-y-1 text-left text-lg">
+        {points.finish > 0 && (
+          <>
+            <dt>Finishing the trail</dt>
+            <dd className="text-right font-semibold">{points.finish}</dd>
+          </>
+        )}
+        {points.answers > 0 && (
+          <>
+            <dt>{points.finish > 0 ? "Correct answers" : "Beating your best score"}</dt>
+            <dd className="text-right font-semibold">{points.answers}</dd>
+          </>
+        )}
+      </dl>
+    </div>
+  );
+}
+
 function Results({
   headingRef,
   mission,
@@ -329,14 +362,7 @@ function Results({
         </p>
       )}
 
-      {result && result.pointsEarned > 0 && (
-        <p className="mt-6 animate-stamp font-game text-4xl leading-none text-white">
-          +{result.pointsEarned} points
-        </p>
-      )}
-      {result && result.pointsEarned === 0 && !previewExit && (
-        <p className="mt-4">This was a practice run, so your points stay the same.</p>
-      )}
+      {result && <Points result={result} preview={previewExit !== undefined} />}
       {result && (result.newLevel || result.newBadges.length > 0) && (
         <ul className="mt-6 grid gap-3 text-left">
           {result.newLevel && (
@@ -363,7 +389,7 @@ function Results({
             <Link href="/dashboard" className="btn">
               Back to your quest
             </Link>
-            <StartMissionButton slug={mission.slug} label="Play again for practice" quiet />
+            <StartMissionButton slug={mission.slug} label="Play again" quiet />
           </>
         )}
       </div>

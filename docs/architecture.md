@@ -83,7 +83,8 @@ A unique idempotency key on the ledger is a second barrier if application code h
 
 - When a stop has several questions, the server picks one at random. It sends option text without marking the correct one.
 - Each answer is locked when submitted. Only then are the correct option and explanation returned.
-- The first completed attempt can award points. Later attempts are practice and award none.
+- Points come from two places: finishing a trail, earned once, and each correct answer. A replay adds answer points only for beating the best score so far, so a trail can never pay more than its stated most.
+- Fish caught in flights are for fun and never earn points.
 
 ### Personalization
 

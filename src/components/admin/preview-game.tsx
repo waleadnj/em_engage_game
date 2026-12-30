@@ -13,8 +13,8 @@ export function PreviewGame({ content, picks, exit }: { content: TrailContent; p
       <QuizGame
         attempt={{
           id: "preview",
-          mission: { slug: "", title: content.title, pointValue: content.pointValue },
-          practice: false,
+          mission: { slug: "", title: content.title },
+          replay: false,
           finished: false,
           stops: content.stops.map((stop, index) => {
             const question = stop.questions[picks[index]!]!;
@@ -28,7 +28,14 @@ export function PreviewGame({ content, picks, exit }: { content: TrailContent; p
         }}
         onFinish={async () => ({
           ok: true,
-          data: { score: score.current, total: content.stops.length, pointsEarned: content.pointValue, newLevel: null, newBadges: [] },
+          data: {
+            score: score.current,
+            total: content.stops.length,
+            points: { finish: content.finishPoints, answers: score.current * content.answerPoints },
+            previousBest: null,
+            newLevel: null,
+            newBadges: [],
+          },
         })}
         previewExit={exit}
       />

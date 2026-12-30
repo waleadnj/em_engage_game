@@ -64,8 +64,8 @@ export async function getAttempt(actor: Actor, attemptId: string): Promise<Attem
   });
   return {
     id: attempt.id,
-    mission: { slug: attempt.mission.slug, title: content.title, pointValue: content.pointValue },
-    practice: completion !== null,
+    mission: { slug: attempt.mission.slug, title: content.title },
+    replay: completion !== null,
     finished: attempt.completedAt !== null,
     stops: attempt.questionIds.map((id) => {
       const found = findQuestion(content, id);
@@ -116,7 +116,18 @@ export async function finishAttempt(actor: Actor, attemptId: string): Promise<At
     const answers = await tx.quizAnswer.findMany({ where: { attemptId }, select: { isCorrect: true } });
     if (answers.length < total) throw new AppError("INVALID", "Answer every question to finish.");
     const score = answers.filter((answer) => answer.isCorrect).length;
-    const nothingNew: AttemptResult = { score, total, pointsEarned: 0, newLevel: null, newBadges: [] };
+    const { _max } = await tx.quizAttempt.aggregate({
+      where: { userId: actor.id, missionId, id: { not: attemptId }, completedAt: { not: null } },
+      _max: { score: true },
+    });
+    const nothingNew: AttemptResult = {
+      score,
+      total,
+      points: { finish: 0, answers: 0 },
+      previousBest: _max.score,
+      newLevel: null,
+      newBadges: [],
+    };
 
     const finished = await tx.quizAttempt.updateMany({
       where: { id: attemptId, completedAt: null },
@@ -132,23 +143,43 @@ export async function finishAttempt(actor: Actor, attemptId: string): Promise<At
       where: { userId: actor.id, missionId, periodKey: "once", sequence: 1, status: "IN_PROGRESS" },
       data: { status: "COMPLETED", completedAt: new Date() },
     });
-    let pointsEarned = 0;
+    const points = { finish: 0, answers: 0 };
     if (completed.count === 1) {
-      pointsEarned = content.pointValue;
+      points.finish = content.finishPoints;
       await tx.pointTransaction.create({
         data: {
           userId: actor.id,
-          amount: pointsEarned,
-          reason: `Completed mission: ${content.title}`,
+          kind: "TRAIL_FINISHED",
+          amount: points.finish,
+          reason: `Finished trail: ${content.title}`,
           missionId,
           idempotencyKey: `mission:${missionId}:${actor.id}:once:1`,
         },
       });
       await recordEvent(tx, actor.id, "mission_completed", related);
     }
+
+    // Only one run per trail can be open at a time, so nothing else can be adding to this sum.
+    const { _sum } = await tx.pointTransaction.aggregate({
+      where: { userId: actor.id, missionId, kind: "CORRECT_ANSWERS" },
+      _sum: { amount: true },
+    });
+    points.answers = Math.max(0, score * content.answerPoints - (_sum.amount ?? 0));
+    if (points.answers > 0) {
+      await tx.pointTransaction.create({
+        data: {
+          userId: actor.id,
+          kind: "CORRECT_ANSWERS",
+          amount: points.answers,
+          reason: `Correct answers: ${content.title}`,
+          missionId,
+          idempotencyKey: `answers:${attemptId}`,
+        },
+      });
+    }
     return {
       ...nothingNew,
-      pointsEarned,
+      points,
       newBadges: await awardBadges(tx, actor.id),
       newLevel: await awardLevels(tx, actor.id),
     };

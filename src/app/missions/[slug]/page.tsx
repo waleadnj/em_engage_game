@@ -25,15 +25,21 @@ export default async function MissionPage({ params }: { params: Promise<{ slug: 
         {mission.hasMaterial && <li>Some stops start with something short to read or watch.</li>}
         <li>Each answer is final once you lock it in, and you&apos;ll see why it&apos;s right or wrong.</li>
         <li>
-          {done
-            ? "You've already earned the points for this one. This is a practice run."
-            : `Reach the last stop to earn ${mission.pointValue} points, however many you get right.`}
+          {mission.finishPoints} points for finishing
+          {mission.answerPoints > 0 && `, plus ${mission.answerPoints} for each correct answer`}. That&apos;s up to{" "}
+          {mission.mostPoints}.
         </li>
+        {done && (
+          <li>
+            You&apos;ve earned {mission.pointsEarned} points here so far.
+            {mission.answerPoints > 0 && " Play again to beat your best score and earn the difference."}
+          </li>
+        )}
       </ul>
       {flightsEnabled && <FlightsToggle />}
       <StartMissionButton
         slug={slug}
-        label={done ? "Start a practice run" : mission.state === "IN_PROGRESS" ? "Carry on" : "Start the trail"}
+        label={done ? "Play again" : mission.state === "IN_PROGRESS" ? "Carry on" : "Start the trail"}
       />
     </NarrowPage>
   );
