@@ -16,7 +16,7 @@ export type StopView = {
 
 export type AttemptView = {
   id: string;
-  mission: { slug: string; title: string };
+  mission: { slug: string; title: string; answerPoints: number };
   /** True when they have finished this trail before. */
   replay: boolean;
   finished: boolean;

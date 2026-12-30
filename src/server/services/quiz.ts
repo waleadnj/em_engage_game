@@ -64,7 +64,7 @@ export async function getAttempt(actor: Actor, attemptId: string): Promise<Attem
   });
   return {
     id: attempt.id,
-    mission: { slug: attempt.mission.slug, title: content.title },
+    mission: { slug: attempt.mission.slug, title: content.title, answerPoints: content.answerPoints },
     replay: completion !== null,
     finished: attempt.completedAt !== null,
     stops: attempt.questionIds.map((id) => {

@@ -13,7 +13,7 @@ export function PreviewGame({ content, picks, exit }: { content: TrailContent; p
       <QuizGame
         attempt={{
           id: "preview",
-          mission: { slug: "", title: content.title },
+          mission: { slug: "", title: content.title, answerPoints: content.answerPoints },
           replay: false,
           finished: false,
           stops: content.stops.map((stop, index) => {

@@ -295,7 +295,7 @@ function headline(score: number, total: number) {
   return "You made it to the end!";
 }
 
-function Points({ result, preview }: { result: AttemptResult; preview: boolean }) {
+function Points({ result, each, preview }: { result: AttemptResult; each: number; preview: boolean }) {
   const { score, total, points, previousBest } = result;
   const earned = points.finish + points.answers;
   if (earned === 0 && !preview) {
@@ -317,9 +317,9 @@ function Points({ result, preview }: { result: AttemptResult; preview: boolean }
             <dd className="text-right font-semibold">{points.finish}</dd>
           </>
         )}
-        {points.answers > 0 && (
+        {(points.answers > 0 || (points.finish > 0 && each > 0)) && (
           <>
-            <dt>{points.finish > 0 ? "Correct answers" : "Beating your best score"}</dt>
+            <dt>{points.finish > 0 ? `Correct answers (${score} at ${each} each)` : "Beating your best score"}</dt>
             <dd className="text-right font-semibold">{points.answers}</dd>
           </>
         )}
@@ -362,7 +362,7 @@ function Results({
         </p>
       )}
 
-      {result && <Points result={result} preview={previewExit !== undefined} />}
+      {result && <Points result={result} each={mission.answerPoints} preview={previewExit !== undefined} />}
       {result && (result.newLevel || result.newBadges.length > 0) && (
         <ul className="mt-6 grid gap-3 text-left">
           {result.newLevel && (

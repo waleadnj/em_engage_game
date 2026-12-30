@@ -37,6 +37,9 @@ test("a student registers, plays, earns points once and replays", async ({ page 
   await register(page, "Student");
 
   await page.getByRole("link", { name: "Start the trail" }).click();
+  await expect(page.getByRole("row", { name: "Finishing the trail 50 50" })).toBeVisible();
+  await expect(page.getByRole("row", { name: "Each correct answer 20 100" })).toBeVisible();
+  await expect(page.getByRole("row", { name: "Most you can earn 150" })).toBeVisible();
   await expect(page.getByText("5 stops with a question at each")).toBeVisible();
   await expectAccessible(page);
   await page.getByRole("button", { name: "Start the trail" }).click();
@@ -72,6 +75,7 @@ test("a student registers, plays, earns points once and replays", async ({ page 
   await expect(page.getByRole("heading", { name: "Great run!" })).toBeFocused();
   await expect(page.getByText("+130 points")).toBeVisible();
   await expect(page.getByRole("definition")).toHaveText(["50", "80"]);
+  await expect(page.getByText("Correct answers (4 at 20 each)")).toBeVisible();
   await expect(page.getByText("Level up: Explorer")).toBeVisible();
   await expect(page.getByText("New badge: Trivia Champion")).toBeVisible();
   await expectAccessible(page);
