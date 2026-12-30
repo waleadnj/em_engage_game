@@ -3,10 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { answerSchema, attemptIdSchema, onboardingSchema, profileSchema, slugSchema } from "@/lib/validation";
+import { answerSchema, attemptIdSchema, onboardingSchema, placeSchema, profileSchema, slugSchema } from "@/lib/validation";
 import { auth } from "@/server/auth";
 import { runAction as run } from "@/server/run-action";
 import { completeOnboarding } from "@/server/services/onboarding";
+import { recordPlace } from "@/server/services/campus";
 import { saveProfile } from "@/server/services/profile";
 import { finishAttempt, startAttempt, submitAnswer } from "@/server/services/quiz";
 
@@ -16,6 +17,13 @@ export async function answerQuestion(input: unknown) {
 
 export async function finishQuiz(attemptId: unknown) {
   return run("finish", attemptIdSchema, attemptId, finishAttempt);
+}
+
+export async function savePlace(input: unknown) {
+  return run("place", placeSchema, input, async (actor, place) => {
+    await recordPlace(actor, place);
+    return null;
+  });
 }
 
 export type FormState = { message: string } | null;

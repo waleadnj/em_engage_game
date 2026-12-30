@@ -51,6 +51,8 @@ export const contactEmailSchema = z.union([z.literal(""), z.email("Enter a full 
 
 export const slugSchema = z.string().regex(/^[a-z0-9-]{1,80}$/);
 
+export const placeSchema = z.object({ mapId: slugSchema, placeId: slugSchema, solved: z.boolean() });
+
 export const answerSchema = z.object({
   attemptId: z.uuid(),
   questionId: z.uuid(),

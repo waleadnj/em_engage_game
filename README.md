@@ -60,6 +60,7 @@ Editing of badges and levels, scheduled trails, and real email. Because real ema
 ## Documentation
 
 - [Writing trails](docs/admin-guide.md)
+- [Campus map: places, sources, and how to change them](docs/campus-map.md)
 - [Architecture and plan](docs/architecture.md)
 - [Data dictionary](docs/data-dictionary.md)
 - [Security and privacy](docs/security-and-privacy.md)

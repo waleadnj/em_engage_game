@@ -45,6 +45,8 @@ A stage can be deleted once no students or trails use it.
 
 Publishers and administrators can turn **flights between stops** on or off for the whole site under **Settings**. A change applies the next time someone opens or reloads a trail. With flights off, players go straight from one question to the next, and nothing else changes: not their points, badges, or progress.
 
+Publishers and administrators can also turn the **campus map** on or off. Players keep what they've found. Its places and text are described in [Campus map](campus-map.md).
+
 **Privacy contact** is the address shown on the privacy page. Set one before real students take part, and choose a shared inbox that someone checks.
 
 ## Requests about personal information

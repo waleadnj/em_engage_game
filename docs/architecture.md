@@ -107,6 +107,14 @@ Suggested missions use simple, explainable rules: published, in date, matching s
 - Publishers and administrators can turn flights off for the whole site under Settings.
 - Fish counts and the personal best stay in the player's browser. Nothing about flights is sent to the server.
 
+### Campus maps
+
+- Players fly over a painted map, clear mist to find places, then find them again from clues. `src/components/campus/campus-flight.ts` holds the flying rules and is tested directly.
+- The picture and the places are separate. `src/content/campus-maps.ts` lists each map and its places. Several maps are supported: with more than one, players choose a campus first.
+- The Galloway picture is painted by `scripts/campus-maps/paint.mjs` from positions measured on Stockton's parking map. The original map isn't used in the game, because its printed names would give away the clues and the university logo must not be altered.
+- Everyone can play: buttons fly to places, a list answers clues, and people who ask for less motion go straight to each place.
+- It uses no location data from the player's device, and earns no points.
+
 ### CRM boundary
 
 `EnrollmentCrmAdapter` currently reports only whether a CRM is connected. Matching, stage updates, and engagement summaries are added with the approved connector. The MVP ships only `MockEnrollmentCrmAdapter`. Startup fails if any other adapter is configured, so nobody can mistake it for a live connection. A Slate adapter is Phase 5 and needs the approvals in §10. Slate allows only 50 import posts per 5 minutes, so that adapter must send batches in the background. See `slate-integration-plan.md`.

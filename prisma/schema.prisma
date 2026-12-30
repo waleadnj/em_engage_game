@@ -80,6 +80,7 @@ model User {
   levels           UserLevel[]
   events           EngagementEvent[]
   audits           AuditLog[]
+  placeVisits      PlaceVisit[]
   editedVersions   MissionVersion[]    @relation("VersionEditor")
 }
 
@@ -273,6 +274,22 @@ model QuizAnswer {
   @@unique([attemptId, questionId])
 }
 
+// ---------- Campus maps ----------
+
+/// A place a player has found on a campus map. Maps and places are in src/content/campus-maps.ts.
+model PlaceVisit {
+  id       String    @id @default(uuid())
+  userId   String
+  user     User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  mapId    String
+  placeId  String
+  foundAt  DateTime  @default(now())
+  /// When they first found it again from its clue.
+  solvedAt DateTime?
+
+  @@unique([userId, mapId, placeId])
+}
+
 // ---------- Progress ----------
 
 /// Append-only. A database trigger rejects updates and deletes.
@@ -342,6 +359,7 @@ model UserLevel {
 model SiteSettings {
   id             Int      @id @default(1)
   flightsEnabled Boolean  @default(true)
+  campusEnabled  Boolean  @default(true)
   /// Shown on the privacy page for questions about personal information.
   contactEmail   String?
   updatedAt      DateTime @updatedAt

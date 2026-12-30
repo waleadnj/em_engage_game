@@ -5,9 +5,9 @@ import { requirePermission, type Actor } from "@/server/permissions";
 const ROW = { id: 1 };
 
 /** Site-wide choices. Safe for anyone to read. */
-export async function getSettings(): Promise<{ flightsEnabled: boolean; contactEmail: string | null }> {
+export async function getSettings(): Promise<{ flightsEnabled: boolean; campusEnabled: boolean; contactEmail: string | null }> {
   const row = await db.siteSettings.findUnique({ where: ROW });
-  return { flightsEnabled: row?.flightsEnabled ?? true, contactEmail: row?.contactEmail ?? null };
+  return { flightsEnabled: row?.flightsEnabled ?? true, campusEnabled: row?.campusEnabled ?? true, contactEmail: row?.contactEmail ?? null };
 }
 
 /** An empty address removes the contact line. */
@@ -31,5 +31,13 @@ export async function setFlightsEnabled(actor: Actor, flightsEnabled: boolean) {
       { type: "SiteSettings", id: "1" },
       "Flights between stops",
     );
+  });
+}
+
+export async function setCampusEnabled(actor: Actor, campusEnabled: boolean) {
+  requirePermission(actor, "content:publish");
+  await db.$transaction(async (tx) => {
+    await tx.siteSettings.upsert({ where: ROW, create: { ...ROW, campusEnabled }, update: { campusEnabled } });
+    await recordAudit(tx, actor, campusEnabled ? "campus_turned_on" : "campus_turned_off", { type: "SiteSettings", id: "1" }, "Campus map");
   });
 }

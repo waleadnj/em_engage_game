@@ -11,13 +11,15 @@ export type EventName =
   | "quiz_completed"
   | "badge_earned"
   | "level_reached"
-  | "leaderboard_opt_in_changed";
+  | "leaderboard_opt_in_changed"
+  | "place_found"
+  | "place_clue_solved";
 
 export async function recordEvent(
   tx: Tx,
   userId: string,
   eventName: EventName,
-  related?: { type: "Mission" | "Badge" | "Level"; id: string },
+  related?: { type: "Mission" | "Badge" | "Level" | "Place"; id: string },
 ) {
   await tx.engagementEvent.create({
     data: { userId, eventName, relatedEntityType: related?.type, relatedEntityId: related?.id },

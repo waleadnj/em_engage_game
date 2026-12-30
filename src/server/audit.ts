@@ -15,6 +15,8 @@ type Action =
   | "person_removed"
   | "player_name_reset"
   | "contact_email_changed"
+  | "campus_turned_on"
+  | "campus_turned_off"
   | "flights_turned_on"
   | "flights_turned_off";
 

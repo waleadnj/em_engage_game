@@ -8,7 +8,7 @@ import { trailContentSchema } from "@/lib/trail-content";
 import { contactEmailSchema, directionSchema, idSchema, stageSchema } from "@/lib/validation";
 import { runAction, type ActionResult } from "@/server/run-action";
 import { changeRole, changeStudentStage, removePerson, resetPlayerName } from "@/server/services/people";
-import { setContactEmail, setFlightsEnabled } from "@/server/services/settings";
+import { setCampusEnabled, setContactEmail, setFlightsEnabled } from "@/server/services/settings";
 import { deleteStage, moveStage, saveStage } from "@/server/services/stages";
 import {
   createTrail,
@@ -102,6 +102,13 @@ export async function moveStageForm(_: FormState, form: FormData) {
 export async function setFlightsForm(_: FormState, form: FormData) {
   const result = await runAction("set-flights", z.enum(["on", "off"]), form.get("flights"), (actor, flights) =>
     setFlightsEnabled(actor, flights === "on"),
+  );
+  return toState(result, "Saved.");
+}
+
+export async function setCampusForm(_: FormState, form: FormData) {
+  const result = await runAction("set-campus", z.enum(["on", "off"]), form.get("campus"), (actor, campus) =>
+    setCampusEnabled(actor, campus === "on"),
   );
   return toState(result, "Saved.");
 }

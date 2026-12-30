@@ -474,3 +474,70 @@ export function drawGull(ctx: Ctx, x: number, y: number, beat: number) {
   wing(mix(P.silver, P.white, 0.25), 1);
   ctx.restore();
 }
+
+/** The osprey seen from above, for flying over a map. `heading` is in radians, with 0 facing right. */
+export function drawOspreyFromAbove(ctx: Ctx, x: number, y: number, heading: number, beat: number) {
+  const stretch = 0.8 + 0.2 * Math.cos(beat * Math.PI * 2);
+  const outline = (grow: number) => {
+    for (const side of [-1, 1]) {
+      const reach = (n: number) => side * n * stretch;
+      ctx.beginPath();
+      ctx.moveTo(7, reach(3));
+      ctx.quadraticCurveTo(12, reach(14), 7, reach(22));
+      ctx.quadraticCurveTo(2, reach(34), -5 - grow, reach(41 + grow));
+      for (let i = 0; i < 6; i++) ctx.lineTo(-9 - (i % 2) * 2.5 - grow, reach(37 - i * 4.6));
+      ctx.quadraticCurveTo(-9, reach(9), -7, reach(3));
+      ctx.closePath();
+      ctx.fill();
+    }
+  };
+  ctx.save();
+  // Its shadow on the ground, off to the side away from the sun
+  ctx.translate(x - 20, y + 26);
+  ctx.rotate(heading);
+  ctx.fillStyle = "rgb(0 20 45 / 0.28)";
+  outline(0);
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 19, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(heading);
+  // A pale rim keeps it visible over dark trees.
+  ctx.fillStyle = mix(P.peach, P.white, 0.4);
+  outline(1.4);
+  ctx.fillStyle = gradient(ctx, [9, 0], [-11, 0], [[0, mix(P.umber, P.rust, 0.6)], [0.45, FEATHER], [1, FEATHER_DARK]]);
+  outline(0);
+  ctx.strokeStyle = FEATHER_LIGHT;
+  ctx.lineWidth = 0.9;
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 7; i++) {
+      const out = side * (9 + i * 4) * stretch;
+      ctx.beginPath();
+      ctx.moveTo(3 - i * 0.7, out);
+      ctx.lineTo(-7 - i * 0.2, out + side * 1.5);
+      ctx.stroke();
+    }
+  }
+  // Fanned tail
+  for (let i = -2; i <= 2; i++) {
+    ctx.strokeStyle = i % 2 ? P.bark : mix(P.peach, P.bark, 0.4);
+    ctx.lineWidth = 3;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(-10, i * 0.8);
+    ctx.lineTo(-22, i * 3);
+    ctx.stroke();
+  }
+  shape(ctx, gradient(ctx, [0, -5], [0, 5], [[0, mix(P.umber, P.rust, 0.7)], [1, FEATHER_DARK]]), () => ctx.ellipse(-1, 0, 13, 5, 0, 0, Math.PI * 2));
+  shape(ctx, P.white, () => ctx.ellipse(14, 0, 6, 4.2, 0, 0, Math.PI * 2));
+  for (const side of [-1, 1]) shape(ctx, FEATHER_DARK, () => ctx.ellipse(13.5, side * 2.9, 5, 1.2, side * -0.12, 0, Math.PI * 2));
+  shape(ctx, P.black, () => {
+    ctx.moveTo(19, -1.6);
+    ctx.lineTo(24.5, 0);
+    ctx.lineTo(19, 1.6);
+  });
+  ctx.restore();
+}

@@ -57,7 +57,8 @@ Roles: `STUDENT`, `PARENT`, `COUNSELOR`, `CONTENT_AUTHOR` (writer), `CONTENT_ADM
 |---|---|---|
 | ContentItem + | title, slug, section, body, media, altText, status | Explore pages. Alt text required for images |
 | Event | title, description, startAt, location or URL, registrationUrl?, status | |
-| SiteSettings + | flightsEnabled, contactEmail? | At most one row. Changes audited. The planned InstitutionSettings fields will join it |
+| PlaceVisit + | userId, mapId, placeId, foundAt, solvedAt? | Unique on (userId, mapId, placeId). Records game progress only, never where a player physically is |
+| SiteSettings + | flightsEnabled, campusEnabled, contactEmail? | At most one row. Changes audited. The planned InstitutionSettings fields will join it |
 | InstitutionSettings + | name, logo, colors, contacts, privacy and terms URLs, timeZone | One row. Changes audited |
 | EngagementEvent | userId, eventName, occurredAt, relatedEntityType?, relatedEntityId?, metadata | Names come only from §9. Metadata keys are allow-listed |
 | AuditLog | actorUserId, action, entityType, entityId, timestamp, summary | **Append-only.** Summary never holds passwords, tokens, or full records |

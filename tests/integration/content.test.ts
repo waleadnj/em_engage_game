@@ -5,7 +5,7 @@ import type { Actor } from "@/server/permissions";
 import { changeRole, changeStudentStage, findPerson, listStaff } from "@/server/services/people";
 import { listMissions } from "@/server/services/missions";
 import { finishAttempt, getAttempt, startAttempt, submitAnswer } from "@/server/services/quiz";
-import { getSettings, setFlightsEnabled } from "@/server/services/settings";
+import { getSettings, setCampusEnabled, setFlightsEnabled } from "@/server/services/settings";
 import { deleteStage, listStages, moveStage, saveStage } from "@/server/services/stages";
 import {
   createTrail,
@@ -186,6 +186,7 @@ describe("who can do what", () => {
       () => deleteStage(writer, id),
       () => moveStage(writer, id, "up"),
       () => setFlightsEnabled(writer, false),
+      () => setCampusEnabled(writer, false),
       () => listStaff(writer),
     ]) {
       await expect(attempt()).rejects.toMatchObject({ code: "FORBIDDEN" });

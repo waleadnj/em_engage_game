@@ -2,10 +2,11 @@ import Link from "next/link";
 import { signOut } from "@/app/actions";
 import { PlayerNav } from "@/components/player-nav";
 import { homePath } from "@/server/permissions";
+import { getSettings } from "@/server/services/settings";
 import { getActor } from "@/server/session";
 
 export async function SiteHeader() {
-  const actor = await getActor();
+  const [actor, { campusEnabled }] = await Promise.all([getActor(), getSettings()]);
   return (
     <header className=" bg-black text-white">
       <div className="mx-auto flex min-h-14 max-w-5xl items-center justify-between gap-4 px-5">
@@ -25,7 +26,7 @@ export async function SiteHeader() {
           </Link>
         )}
       </div>
-      {actor && homePath(actor) === "/dashboard" && <PlayerNav isStudent={actor.role === "STUDENT"} />}
+      {actor && homePath(actor) === "/dashboard" && <PlayerNav isStudent={actor.role === "STUDENT"} hasCampus={campusEnabled} />}
     </header>
   );
 }

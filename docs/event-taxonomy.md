@@ -15,6 +15,8 @@ Events are stored in the app's own database. Each holds an internal user ID, a t
 | mission_completed | A mission is completed for the first time | Mission |
 | badge_earned | A badge is awarded | Badge |
 | level_reached | A level above the first is reached | Level |
+| place_found | A place on a campus map is found for the first time | Place |
+| place_clue_solved | A place is found again from its clue for the first time | Place |
 | leaderboard_opt_in_changed | A student joins or leaves the leaderboard in Settings | None |
 
 Planned from §9 of the spec: mission_viewed, event_link_clicked, campus_visit_mission_completed, communication_preference_changed.
