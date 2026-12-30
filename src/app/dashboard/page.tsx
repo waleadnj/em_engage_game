@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BadgeIcon } from "@/components/badge-icon";
 import { GameScene } from "@/components/scene/game-scene";
 import { listMissions } from "@/server/services/missions";
 import { getProgress } from "@/server/services/progress";
@@ -91,7 +92,7 @@ export default async function DashboardPage() {
           <ul className="mt-5 grid gap-5">
             {progress.badges.map((badge) => (
               <li key={badge.id} className="flex items-start gap-4">
-                <BadgeIcon earned={badge.earned} />
+                <BadgeIcon icon={badge.icon} earned={badge.earned} />
                 <div>
                   <h3 className="text-lg">
                     {badge.name} <span className={badge.earned ? "text-good" : "text-sky"}>{badge.earned ? "Earned" : "To earn"}</span>
@@ -104,37 +105,5 @@ export default async function DashboardPage() {
         </section>
       </div>
     </>
-  );
-}
-
-function BadgeIcon({ earned }: { earned: boolean }) {
-  return (
-    <svg viewBox="0 0 64 64" className="size-14 shrink-0" aria-hidden="true">
-      <defs>
-        <linearGradient id="badge-gold" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#fff3c9" />
-          <stop offset="0.45" stopColor="#ffc423" />
-          <stop offset="1" stopColor="#ce8e00" />
-        </linearGradient>
-        <linearGradient id="badge-glass" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#0069aa" />
-          <stop offset="1" stopColor="#001a3d" />
-        </linearGradient>
-      </defs>
-      <circle cx="32" cy="32" r="29" fill={earned ? "url(#badge-gold)" : "#0069aa"} />
-      <circle cx="32" cy="32" r="24" fill="url(#badge-glass)" />
-      {earned ? (
-        <path d="M32 15l5 11.300 12.300 1.200-9.300 8.200 2.700 12.100L32 41.500l-10.700 6.300L24 35.700l-9.300-8.200L27 26.300z" fill="url(#badge-gold)" />
-      ) : (
-        <path
-          d="M25 27a7 7 0 1 1 10 6.300c-2.300 1.200-3 2.300-3 4.700M32 44.500v.5"
-          fill="none"
-          stroke="#79bde9"
-          strokeWidth="4.500"
-          strokeLinecap="round"
-        />
-      )}
-      <path d="M12 26a22 22 0 0 1 40 0a30 18 0 0 0-40 0z" fill="#fff" opacity="0.22" />
-    </svg>
   );
 }

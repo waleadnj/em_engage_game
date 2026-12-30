@@ -1,6 +1,7 @@
 /** Sample content for development. General college knowledge only: no facts about any institution. */
 
 import { randomUUID } from "node:crypto";
+import type { BadgeCriteria, BadgeIconName } from "@/lib/badge-rules";
 import type { TrailContent, TrailStop } from "@/lib/trail-content";
 
 type Question = { text: string; correct: string; wrong: [string, string, string]; explanation: string };
@@ -200,23 +201,38 @@ export const missions: { slug: string; content: Omit<TrailContent, "stageIds"> }
   },
 ];
 
+/** These suit about ten trails worth 150 points each. */
 export const levels = [
   { name: "Newcomer", minimumPoints: 0 },
   { name: "Explorer", minimumPoints: 100 },
   { name: "Campus Insider", minimumPoints: 400 },
-  { name: "Trailblazer", minimumPoints: 900 },
-  { name: "Quest Legend", minimumPoints: 1600 },
+  { name: "Trailblazer", minimumPoints: 800 },
+  { name: "Quest Legend", minimumPoints: 1300 },
 ];
 
-export const badges = [
+export const badges: { name: string; description: string; icon: BadgeIconName; criteria: BadgeCriteria }[] = [
   {
     name: "First Steps",
-    description: "Complete your first mission.",
+    description: "Finish your first trail.",
+    icon: "feather",
     criteria: { type: "missions_completed", count: 1 },
   },
   {
     name: "Trivia Champion",
-    description: "Score at least 4 out of 5 on any trail. Replays count.",
+    description: "Score at least 80% on any trail. Replays count.",
+    icon: "trophy",
     criteria: { type: "quiz_score", minPercent: 80 },
+  },
+  {
+    name: "Campus Explorer",
+    description: "Find every place on the Galloway campus map.",
+    icon: "compass",
+    criteria: { type: "map_explored", mapId: "galloway" },
+  },
+  {
+    name: "Sharp Eye",
+    description: "Solve 5 campus clues.",
+    icon: "pin",
+    criteria: { type: "clues_solved", count: 5 },
   },
 ];

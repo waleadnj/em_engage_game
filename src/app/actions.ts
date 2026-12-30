@@ -20,10 +20,7 @@ export async function finishQuiz(attemptId: unknown) {
 }
 
 export async function savePlace(input: unknown) {
-  return run("place", placeSchema, input, async (actor, place) => {
-    await recordPlace(actor, place);
-    return null;
-  });
+  return run("place", placeSchema, input, recordPlace);
 }
 
 export type FormState = { message: string } | null;

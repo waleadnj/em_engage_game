@@ -51,11 +51,12 @@ You need Node 22.12 or later and PostgreSQL 16.
 | `npm run lint` and `npm run typecheck` | Code checks |
 | `npm test` | Rule and database tests. Needs an empty database named `college_quest_test`, or set `TEST_DATABASE_URL` |
 | `npm run build && npm run test:e2e` | Browser tests. Needs a database named `college_quest_e2e`, or set `E2E_DATABASE_URL`. Run `npx playwright install chromium` once first |
+| `npm run content:starter` | Prepares a new site with starting levels, badges, and campus places as drafts |
 | `npm run admin:grant -- <email> <role>` | Gives an existing account a staff role |
 
 ## Not included yet
 
-Editing of badges and levels, scheduled trails, and real email. Because real email is missing, the app refuses to start in production mode.
+Scheduled trails, an audit log page, and real email. Because real email is missing, the app refuses to start in production mode.
 
 ## Documentation
 

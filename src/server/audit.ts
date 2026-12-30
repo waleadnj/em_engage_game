@@ -20,6 +20,12 @@ type Action =
   | "place_shown"
   | "place_sent_back"
   | "place_draft_discarded"
+  | "badge_saved"
+  | "badge_retired"
+  | "badge_restored"
+  | "badge_deleted"
+  | "level_saved"
+  | "level_deleted"
   | "campus_turned_on"
   | "campus_turned_off"
   | "flights_turned_on"
@@ -30,7 +36,7 @@ export async function recordAudit(
   tx: Tx,
   actor: Actor,
   action: Action,
-  entity: { type: "Mission" | "Stage" | "User" | "SiteSettings" | "Place"; id: string },
+  entity: { type: "Mission" | "Stage" | "User" | "SiteSettings" | "Place" | "Badge" | "Level"; id: string },
   summary: string,
 ) {
   await tx.auditLog.create({

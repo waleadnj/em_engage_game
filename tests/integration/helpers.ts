@@ -3,6 +3,7 @@ import type { Role } from "@/generated/prisma/enums";
 import { db } from "@/lib/db";
 import { trailContentSchema, type TrailContent } from "@/lib/trail-content";
 import type { Actor } from "@/server/permissions";
+import { finishAttempt, getAttempt, startAttempt, submitAnswer } from "@/server/services/quiz";
 import { seedContent } from "../../prisma/seed-content";
 
 export const STUDENT_MISSION = "college-know-how";
@@ -56,6 +57,15 @@ export async function createActor(role: Role = "STUDENT"): Promise<Actor> {
     },
   });
   return { id, name: "Test Person", role, onboarded: true };
+}
+
+/** Plays the student trail from start to finish with this many right answers. */
+export async function playTrail(actor: Actor, correct = 5) {
+  const attemptId = await startAttempt(actor, STUDENT_MISSION);
+  for (const [index, { question }] of (await getAttempt(actor, attemptId)).stops.entries()) {
+    await submitAnswer(actor, { attemptId, questionId: question.id, optionId: await optionFor(question.id, index < correct) });
+  }
+  return finishAttempt(actor, attemptId);
 }
 
 export async function optionFor(questionId: string, correct: boolean) {

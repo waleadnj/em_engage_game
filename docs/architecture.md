@@ -68,7 +68,7 @@ A unique idempotency key on the ledger is a second barrier if application code h
 
 - Total points is the sum of the ledger. There is no separately editable total.
 - The highest level reached is recorded. Raising a threshold later never demotes anyone (§8.4).
-- Badge criteria are structured data from a fixed set of rule types (for example, "complete N missions in category X"), validated by Zod. Admins never enter code.
+- Badge criteria are structured data from a fixed set of rule types (`src/lib/badge-rules.ts`), validated by Zod. Staff never enter code. `src/server/services/awards.ts` answers "who meets this rule?" for one player after they play, or for everyone when a badge is saved.
 
 ### Trails, versions, and editing
 
@@ -128,7 +128,7 @@ Suggested missions use simple, explainable rules: published, in date, matching s
 | **Proof of concept** | Phase 1 plus **one playable trivia mission**: onboarding, play, points once, level progress, one badge | You have played it and approved going on |
 | **Content editor** | Trails, stages, writer and publisher roles, people | Staff have used it to replace the sample content |
 | 2 | Rest of the student MVP. Built: password reset, settings, history, leaderboard, privacy contact | Student flows in §14 pass end to end |
-| 3 | Rest of the admin MVP: badges and levels, participant search, audit log viewer | Admin flows in §14 pass end to end |
+| 3 | Rest of the admin MVP. Built: badges and levels. Left: scheduled trails, participant search, audit log viewer | Admin flows in §14 pass end to end |
 | 4 | Accessibility, security, performance, backups, pilot checklist | §15 passes; staging only after approval |
 | 5 | Slate, parent enhancements, rewards | After pilot evidence |
 

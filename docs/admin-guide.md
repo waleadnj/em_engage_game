@@ -50,6 +50,16 @@ A student sees the trails chosen for their stage. New students start in the firs
 
 A stage can be deleted once no students or trails use it.
 
+## Badges and levels
+
+Publishers and administrators manage both under **Badges**.
+
+- **Badges** are earned by a rule you choose: finishing trails, finishing one particular trail, scoring well, finding campus places, solving clues, or finding every place on a map. Fish never count.
+- Saving a badge also gives it to everyone who has already earned it. Changing a rule never takes a badge away.
+- **Retire** stops a badge from being earned. Players who have it keep it. A badge nobody has earned can be deleted instead.
+- "Find every place" counts the places on the map at that moment. Players who already have the badge keep it when you add more.
+- **Levels** depend on points. The page shows how many points the live trails are worth, so you can check that every level can be reached. Changing a number never moves anyone down.
+
 ## Settings
 
 Publishers and administrators can turn **flights between stops** on or off for the whole site under **Settings**. A change applies the next time someone opens or reloads a trail. With flights off, players go straight from one question to the next, and nothing else changes: not their points, badges, or progress.

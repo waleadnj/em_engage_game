@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, type ReactNode } from "react";
+import { startTransition, useActionState, type ReactNode } from "react";
 import type { FormState } from "@/app/admin/actions";
 import { FormMessage } from "@/components/form-message";
 
@@ -20,10 +20,15 @@ export function ActionForm({ action, values = {}, confirm, announce, className, 
   const [state, submit, pending] = useActionState(action, null);
   return (
     <form
+      // Works before the page's scripts load.
       action={submit}
       className={className}
       onSubmit={(event) => {
-        if (confirm && !window.confirm(confirm)) event.preventDefault();
+        // Sent by hand after that, because React would otherwise clear what was typed even when it's refused.
+        event.preventDefault();
+        if (confirm && !window.confirm(confirm)) return;
+        const form = new FormData(event.currentTarget, (event.nativeEvent as SubmitEvent).submitter);
+        startTransition(() => submit(form));
       }}
     >
       {Object.entries(values).map(([name, value]) => (

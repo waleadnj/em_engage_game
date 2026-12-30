@@ -3,7 +3,7 @@ import { findMap } from "@/content/campus-maps";
 import { starterPlaces } from "@/content/starter-places";
 import { findPlaceProblems } from "@/lib/place-content";
 import { findProblems } from "@/lib/trail-content";
-import { badgeCriteriaSchema } from "@/server/services/badge-rules";
+import { badgeCriteriaSchema } from "@/lib/badge-rules";
 import { badges, levels, missions } from "./sample-content";
 
 /** Fills an empty map with the first ten places. Never changes one that is already there. */
@@ -20,20 +20,23 @@ export async function addStarterPlaces(publish: boolean) {
   }
 }
 
-/** Adds sample content that is missing. Never changes or removes anything already there. */
-export async function seedContent() {
-  await addStarterPlaces(true);
-  for (const level of levels) {
-    await db.level.upsert({ where: { name: level.name }, create: level, update: {} });
-  }
-  for (const badge of badges) {
-    const criteria = badgeCriteriaSchema.parse(badge.criteria);
+/** Adds the starting levels and badges that are missing. Never changes one that is there. */
+export async function addStarterRewards() {
+  // Levels must stay a single ladder, so only an empty one is filled.
+  if ((await db.level.count()) === 0) await db.level.createMany({ data: levels });
+  for (const { criteria, ...badge } of badges) {
     await db.badge.upsert({
       where: { name: badge.name },
-      create: { ...badge, criteria, status: "PUBLISHED" },
+      create: { ...badge, criteria: badgeCriteriaSchema.parse(criteria), status: "PUBLISHED" },
       update: {},
     });
   }
+}
+
+/** Adds sample content that is missing. Never changes or removes anything already there. */
+export async function seedContent() {
+  await addStarterPlaces(true);
+  await addStarterRewards();
   const stageIds = (await db.stage.findMany({ select: { id: true } })).map((stage) => stage.id);
   for (const [index, { slug, content }] of missions.entries()) {
     if (await db.mission.findUnique({ where: { slug } })) continue;

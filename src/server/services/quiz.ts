@@ -5,8 +5,9 @@ import { findQuestion, toFeedback, toStopView, type AttemptResult, type AttemptV
 import { trailContentSchema } from "@/lib/trail-content";
 import { recordEvent } from "@/server/events";
 import { requirePermission, type Actor } from "@/server/permissions";
+import { awardBadges } from "@/server/services/awards";
 import { findEligibleMission } from "@/server/services/missions";
-import { awardBadges, awardLevels } from "@/server/services/progress";
+import { awardLevels } from "@/server/services/progress";
 
 const isUniqueViolation = (error: unknown) => (error as { code?: string } | null)?.code === "P2002";
 

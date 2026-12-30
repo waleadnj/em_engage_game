@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { parseConfig } from "@/lib/config";
-import { onboardingSchema } from "@/lib/validation";
+import { badgeSchema, levelSchema, onboardingSchema } from "@/lib/validation";
 import { homePath } from "@/server/permissions";
-import { badgeCriteriaSchema } from "@/server/services/badge-rules";
+import { badgeCriteriaSchema } from "@/lib/badge-rules";
 import { findProblems, newTrail, parseVideo, type TrailContent } from "@/lib/trail-content";
 import { missions } from "../../prisma/sample-content";
 
@@ -42,6 +42,21 @@ describe("onboarding input", () => {
   it("requires consent and known interests", () => {
     expect(schema.safeParse({ interests: [], consent: null }).success).toBe(false);
     expect(schema.safeParse({ interests: ["<b>"], consent: "yes" }).success).toBe(false);
+  });
+});
+
+describe("the badge form", () => {
+  const form = { name: " Star ", description: "Do it.", icon: "star", type: "places_found", count: "7" };
+  it("keeps only what the chosen rule needs", () => {
+    expect(badgeSchema.parse(form)).toEqual({ name: "Star", description: "Do it.", icon: "star", criteria: { type: "places_found", count: 7 } });
+    expect(badgeSchema.parse({ ...form, type: "map_explored", map: "galloway" }).criteria).toEqual({ type: "map_explored", mapId: "galloway" });
+  });
+  it("explains a missing or impossible value", () => {
+    const messages = (change: object) => badgeSchema.safeParse({ ...form, ...change }).error?.issues.map((issue) => issue.message);
+    expect(messages({ count: "lots" })).toEqual(["Enter how many as a number."]);
+    expect(messages({ type: "quiz_score", percent: "120" })).toEqual(["Use 100 or less for the score."]);
+    expect(messages({ type: "trail_completed" })).toEqual(["Choose a trail."]);
+    expect(levelSchema.safeParse({ name: "X", minimumPoints: "1.5" }).success).toBe(false);
   });
 });
 

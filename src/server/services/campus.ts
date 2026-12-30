@@ -5,6 +5,7 @@ import { AppError } from "@/lib/errors";
 import { placeContentSchema, type Place } from "@/lib/place-content";
 import { recordEvent } from "@/server/events";
 import { requirePermission, type Actor } from "@/server/permissions";
+import { awardBadges, type NewBadge } from "@/server/services/awards";
 import { getSettings } from "@/server/services/settings";
 
 async function requireCampus(actor: Actor) {
@@ -42,18 +43,20 @@ export async function listCampusProgress(actor: Actor) {
   });
 }
 
-/** Records that a player found a place, or solved its clue. Safe to repeat. */
-export async function recordPlace(actor: Actor, input: { mapId: string; placeId: string; solved: boolean }) {
+/** Records that a player found a place, or solved its clue, and returns any badges that earns. Safe to repeat. */
+export async function recordPlace(actor: Actor, input: { mapId: string; placeId: string; solved: boolean }): Promise<NewBadge[]> {
   await requireCampus(actor);
   const { mapId, placeId, solved } = input;
   const visible = await listVisiblePlaces();
   if (!visible.some((place) => place.id === placeId && place.mapId === mapId)) throw new AppError("NOT_FOUND", "That place isn't on the map.");
   const key = { userId: actor.id, mapId, placeId };
-  await db.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     const { count: found } = await tx.placeVisit.createMany({ data: [key], skipDuplicates: true });
     if (found === 1) await recordEvent(tx, actor.id, "place_found", { type: "Place", id: placeId });
-    if (!solved) return;
-    const { count } = await tx.placeVisit.updateMany({ where: { ...key, solvedAt: null }, data: { solvedAt: new Date() } });
-    if (count === 1) await recordEvent(tx, actor.id, "place_clue_solved", { type: "Place", id: placeId });
+    if (solved) {
+      const { count } = await tx.placeVisit.updateMany({ where: { ...key, solvedAt: null }, data: { solvedAt: new Date() } });
+      if (count === 1) await recordEvent(tx, actor.id, "place_clue_solved", { type: "Place", id: placeId });
+    }
+    return awardBadges(tx, actor.id);
   });
 }

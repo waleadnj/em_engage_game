@@ -29,7 +29,7 @@ Building 71 isn't drawn on the parking map. The project owner confirmed that it 
 ## Change the map or the places
 
 - **Names, text, clues, photos, and positions:** on the site, under **Places**.
-- **Start a new site with these ten places:** run `npm run places:starter` once. They arrive as drafts, so staff can check each one and publish it. Test setups add them already published.
+- **Start a new site with these ten places:** run `npm run content:starter` once. They arrive as drafts, so staff can check each one and publish it. Test setups add them already published.
 - **Move or add buildings in the Galloway picture:** change `scripts/campus-maps/galloway.mjs`, then run `node scripts/campus-maps/paint.mjs galloway`. It needs Chromium: run `npx playwright install chromium` once first.
 - **Use a different picture:** put it in `public/maps`, then update the map's entry in `src/content/campus-maps.ts` and move the pins on the site.
 - **Add another campus:** add another entry to the list in `src/content/campus-maps.ts`. It then appears under **Places**, ready for staff to fill in, and players get a choice of campus.

@@ -46,7 +46,7 @@ Roles: `STUDENT`, `PARENT`, `COUNSELOR`, `CONTENT_AUTHOR` (writer), `CONTENT_ADM
 | Entity | Key fields | Rules |
 |---|---|---|
 | PointTransaction | userId, kind (trail finished, correct answers, adjustment), amount, reason, missionId?, adminActorId?, idempotencyKey, createdAt | **Append-only.** Key unique. An adjustment needs an admin and a reason |
-| Badge | name, description, icon, criteria, status | Criteria come from a fixed set of rule types |
+| Badge | name, description, icon, criteria, status | Criteria and icons come from fixed lists. Archived means retired: kept by those who have it, no longer earnable |
 | UserBadge | userId, badgeId, earnedAt | Unique pair. Never removed by a criteria change |
 | Level | name, minimumPoints, displayOrder | Thresholds unique and increasing |
 | UserLevel + | userId, levelId, reachedAt | Unique pair. Keeps levels after threshold changes |

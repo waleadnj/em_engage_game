@@ -347,7 +347,9 @@ model Badge {
   id          String            @id @default(uuid())
   name        String            @unique
   description String
-  /// Validated against the rule types in src/server/services/badge-rules.ts.
+  /// One of the names in src/lib/badge-rules.ts.
+  icon        String            @default("star")
+  /// Validated against the rule types in src/lib/badge-rules.ts.
   criteria    Json
   status      PublicationStatus @default(DRAFT)
 

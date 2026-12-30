@@ -28,6 +28,7 @@ export function CampusExplorer({ map, places, initialFound, initialSolved }: Pro
   const [card, setCard] = useState<Card | null>(null);
   const [target, setTarget] = useState<Place | null>(null);
   const [note, setNote] = useState<Note | null>(null);
+  const [newBadges, setNewBadges] = useState<string[]>([]);
   const [showHint, setShowHint] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   /** A place already found that the osprey is over now. */
@@ -52,7 +53,10 @@ export function CampusExplorer({ map, places, initialFound, initialSolved }: Pro
   async function save(place: Place, isSolved: boolean) {
     setMessage(null);
     const result = await savePlace({ mapId: map.id, placeId: place.id, solved: isSolved }).catch(() => null);
-    if (!result?.ok) setMessage(result?.message ?? "We couldn't save that. Check your connection. You can keep exploring.");
+    if (!result?.ok) return setMessage(result?.message ?? "We couldn't save that. Check your connection. You can keep exploring.");
+    if (result.data.length === 0) return;
+    sound.play("clear");
+    setNewBadges((previous) => [...previous, ...result.data.map((badge) => badge.name)]);
   }
 
   function open(place: Place) {
@@ -401,6 +405,14 @@ export function CampusExplorer({ map, places, initialFound, initialSolved }: Pro
             {!cluesOpen && places.length > 0 && <p className="mt-4 text-muted">Find {Math.min(CLUES_OPEN_AT, places.length)} places to open the clues, where you find them again from memory.</p>}
           </section>
         )}
+
+        <div role="status" className="grid gap-2 empty:hidden">
+          {newBadges.map((name) => (
+            <p key={name} className="rounded-lg bg-tint px-5 py-3 font-game text-lg text-sun">
+              New badge: {name}
+            </p>
+          ))}
+        </div>
 
         <p role="status" className={`font-game text-lg ${note?.good ? "text-good" : "text-bad"}`}>
           {note?.text ?? ""}

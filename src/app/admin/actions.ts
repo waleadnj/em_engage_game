@@ -6,9 +6,17 @@ import { z } from "zod";
 import { Role } from "@/lib/roles";
 import { placeContentSchema } from "@/lib/place-content";
 import { trailContentSchema } from "@/lib/trail-content";
-import { contactEmailSchema, directionSchema, idSchema, slugSchema, stageSchema } from "@/lib/validation";
+import { badgeSchema,
+  contactEmailSchema,
+  directionSchema,
+  idSchema,
+  levelSchema,
+  slugSchema,
+  stageSchema,
+} from "@/lib/validation";
 import { runAction, type ActionResult } from "@/server/run-action";
 import { changeRole, changeStudentStage, removePerson, resetPlayerName } from "@/server/services/people";
+import { deleteBadge, deleteLevel, saveBadge, saveLevel, setBadgeRetired } from "@/server/services/rewards";
 import { setCampusEnabled, setContactEmail, setFlightsEnabled } from "@/server/services/settings";
 import { savePhoto } from "@/server/services/photos";
 import {
@@ -176,6 +184,33 @@ export async function setCampusForm(_: FormState, form: FormData) {
 
 export async function setContactForm(_: FormState, form: FormData) {
   return toState(await runAction("set-contact", contactEmailSchema, form.get("contactEmail"), setContactEmail), "Saved.");
+}
+
+export async function saveBadgeForm(_: FormState, form: FormData): Promise<FormState> {
+  const result = await runAction("save-badge", badgeSchema, Object.fromEntries(form), saveBadge);
+  if (!result.ok) return toState(result, "");
+  const { awarded } = result.data;
+  return toState(result, awarded === 0 ? "Saved." : `Saved, and given to ${awarded} ${awarded === 1 ? "player" : "players"} who already earned it.`);
+}
+
+export async function retireBadgeForm(_: FormState, form: FormData) {
+  const schema = z.object({ id: idSchema, retired: z.enum(["yes", "no"]) });
+  const result = await runAction("retire-badge", schema, Object.fromEntries(form), (actor, { id, retired }) =>
+    setBadgeRetired(actor, id, retired === "yes"),
+  );
+  return toState(result, "Saved.");
+}
+
+export async function deleteBadgeForm(_: FormState, form: FormData) {
+  return toState(await runAction("delete-badge", idSchema, form.get("id"), deleteBadge), "Deleted.");
+}
+
+export async function saveLevelForm(_: FormState, form: FormData) {
+  return toState(await runAction("save-level", levelSchema, Object.fromEntries(form), saveLevel), "Saved.");
+}
+
+export async function deleteLevelForm(_: FormState, form: FormData) {
+  return toState(await runAction("delete-level", idSchema, form.get("id"), deleteLevel), "Deleted.");
 }
 
 // User IDs come from the sign-in library and aren't UUIDs.
