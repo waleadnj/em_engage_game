@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { trailContentSchema } from "@/lib/trail-content";
 import { requirePermission, type Actor } from "@/server/permissions";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -16,18 +17,25 @@ export async function getOverview(actor: Actor) {
     activeSince(7),
     activeSince(30),
     db.mission.findMany({
-      orderBy: { createdAt: "asc" },
-      select: { id: true, title: true, status: true, completions: { select: { status: true } } },
+      where: { publishedVersionId: { not: null } },
+      orderBy: { displayOrder: "asc" },
+      select: {
+        id: true,
+        status: true,
+        publishedVersion: { select: { content: true } },
+        completions: { select: { status: true } },
+      },
     }),
   ]);
   return {
     registered,
     active7,
     active30,
-    missions: missions.map(({ completions, ...mission }) => {
+    missions: missions.map(({ completions, publishedVersion, ...mission }) => {
       const completed = completions.filter((completion) => completion.status === "COMPLETED").length;
       return {
         ...mission,
+        title: trailContentSchema.parse(publishedVersion!.content).title,
         started: completions.length,
         completed,
         completionRate: completions.length ? Math.round((completed / completions.length) * 100) : null,

@@ -1,57 +1,60 @@
 import { db, type Tx } from "@/lib/db";
 import { AppError } from "@/lib/errors";
+import { trailContentSchema, type TrailContent } from "@/lib/trail-content";
 import { requirePermission, type Actor } from "@/server/permissions";
 
-/**
- * Finds a mission the actor may play right now. Drafts, expired missions, other audiences and
- * other stages all look the same as a mission that does not exist.
- */
-export async function findEligibleMission(tx: Tx, actor: Actor, where: { slug: string } | { id: string }) {
+export type OpenMission = { id: string; slug: string; versionId: string; content: TrailContent };
+
+/** Every trail the actor may play right now: published, in date, and meant for them. */
+async function openMissions(tx: Tx, actor: Actor): Promise<OpenMission[]> {
   requirePermission(actor, "game:play");
-  const mission = await tx.mission.findFirst({
-    where: { ...where, ...(await eligibility(tx, actor)) },
-    include: { quiz: true },
+  const now = new Date();
+  const [missions, profile] = await Promise.all([
+    tx.mission.findMany({
+      where: {
+        status: "PUBLISHED",
+        AND: [
+          { OR: [{ startAt: null }, { startAt: { lte: now } }] },
+          { OR: [{ endAt: null }, { endAt: { gt: now } }] },
+        ],
+      },
+      orderBy: [{ displayOrder: "asc" }, { createdAt: "asc" }],
+      include: { publishedVersion: true },
+    }),
+    tx.studentProfile.findUnique({ where: { userId: actor.id }, select: { stageId: true } }),
+  ]);
+  return missions.flatMap(({ id, slug, publishedVersion }) => {
+    if (!publishedVersion) return [];
+    const content = trailContentSchema.parse(publishedVersion.content);
+    const forActor =
+      content.audience === actor.role &&
+      (actor.role === "PARENT" || (profile !== null && content.stageIds.includes(profile.stageId)));
+    return forActor ? [{ id, slug, versionId: publishedVersion.id, content }] : [];
   });
-  if (!mission) throw new AppError("NOT_FOUND", "This mission isn't available.");
+}
+
+/** Drafts, hidden trails, other audiences and other stages all look the same as one that doesn't exist. */
+export async function findEligibleMission(tx: Tx, actor: Actor, where: { slug: string } | { id: string }) {
+  const missions = await openMissions(tx, actor);
+  const mission = missions.find((m) => ("slug" in where ? m.slug === where.slug : m.id === where.id));
+  if (!mission) throw new AppError("NOT_FOUND", "This trail isn't available.");
   return mission;
 }
 
-async function eligibility(tx: Tx, actor: Actor) {
-  const now = new Date();
-  const open = {
-    status: "PUBLISHED" as const,
-    AND: [
-      { OR: [{ startAt: null }, { startAt: { lte: now } }] },
-      { OR: [{ endAt: null }, { endAt: { gt: now } }] },
-    ],
-  };
-  if (actor.role === "PARENT") return { ...open, audience: "PARENT" as const };
-  const profile = await tx.studentProfile.findUnique({ where: { userId: actor.id } });
-  return {
-    ...open,
-    audience: "STUDENT" as const,
-    eligibleStages: { has: profile?.journeyStage ?? ("DISCOVER" as const) },
-  };
-}
-
 export async function listMissions(actor: Actor) {
-  requirePermission(actor, "game:play");
-  const missions = await db.mission.findMany({
-    where: await eligibility(db, actor),
-    orderBy: { createdAt: "asc" },
-    include: {
-      quiz: { select: { questionCount: true } },
-      completions: { where: { userId: actor.id }, select: { status: true } },
-    },
-  });
-  return missions.map((mission) => ({
-    slug: mission.slug,
-    title: mission.title,
-    description: mission.description,
-    pointValue: mission.pointValue,
-    estimatedMinutes: mission.estimatedMinutes,
-    questionCount: mission.quiz?.questionCount ?? 0,
-    state: mission.completions[0]?.status ?? ("NOT_STARTED" as const),
+  const [missions, completions] = await Promise.all([
+    openMissions(db, actor),
+    db.missionCompletion.findMany({ where: { userId: actor.id }, select: { missionId: true, status: true } }),
+  ]);
+  const stateOf = new Map(completions.map((completion) => [completion.missionId, completion.status]));
+  return missions.map(({ id, slug, content }) => ({
+    slug,
+    title: content.title,
+    description: content.description,
+    pointValue: content.pointValue,
+    estimatedMinutes: content.estimatedMinutes,
+    stopCount: content.stops.length,
+    hasMaterial: content.stops.some((stop) => stop.reading.trim() || stop.videoUrl.trim()),
+    state: stateOf.get(id) ?? ("NOT_STARTED" as const),
   }));
 }
-export type MissionSummary = Awaited<ReturnType<typeof listMissions>>[number];

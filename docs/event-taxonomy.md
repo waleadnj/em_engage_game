@@ -10,8 +10,8 @@ Events are stored in the app's own database. Each holds an internal user ID, a t
 | parent_account_registered | A parent account is created | None |
 | onboarding_completed | Onboarding is saved for the first time | None |
 | mission_started | A mission is started for the first time | Mission |
-| quiz_started | A quiz attempt is created, including practice | Quiz |
-| quiz_completed | An attempt is scored, including practice | Quiz |
+| quiz_started | A quiz attempt is created, including practice | Mission |
+| quiz_completed | An attempt is scored, including practice | Mission |
 | mission_completed | A mission is completed for the first time | Mission |
 | badge_earned | A badge is awarded | Badge |
 | level_reached | A level above the first is reached | Level |

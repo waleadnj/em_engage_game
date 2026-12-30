@@ -43,7 +43,12 @@
   }
   .btn-quiet {
     @apply inline-flex min-h-12 cursor-pointer items-center justify-center rounded-lg border border-moss px-6 py-2.5
-      font-semibold transition-colors hover:bg-sage;
+      font-semibold transition-colors hover:bg-sage
+      disabled:cursor-not-allowed disabled:opacity-45;
+  }
+  .btn-small {
+    @apply inline-flex min-h-9 cursor-pointer items-center justify-center rounded-md border border-moss px-3 text-sm
+      font-semibold hover:bg-sage disabled:cursor-not-allowed disabled:opacity-45;
   }
   .link { @apply font-semibold underline decoration-blaze decoration-2 underline-offset-4 hover:decoration-pine; }
   .panel { @apply rounded-2xl border border-line bg-paper; }

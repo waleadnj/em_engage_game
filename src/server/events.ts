@@ -16,7 +16,7 @@ export async function recordEvent(
   tx: Tx,
   userId: string,
   eventName: EventName,
-  related?: { type: "Mission" | "Quiz" | "Badge" | "Level"; id: string },
+  related?: { type: "Mission" | "Badge" | "Level"; id: string },
 ) {
   await tx.engagementEvent.create({
     data: { userId, eventName, relatedEntityType: related?.type, relatedEntityId: related?.id },

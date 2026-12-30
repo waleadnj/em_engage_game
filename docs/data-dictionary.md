@@ -2,7 +2,7 @@
 
 `prisma/schema.prisma` is the authority for what exists today. This page also describes entities planned for later phases.
 
-**Not built yet:** ParentProfile, CounselorAssignment, DeletionRequest, WeeklyChallenge, ContentItem, Event, InstitutionSettings, and the prerequisite, transcript, call-to-action, repeat-policy, and time-limit fields.
+**Not built yet:** ParentProfile, CounselorAssignment, DeletionRequest, WeeklyChallenge, ContentItem, Event, InstitutionSettings. Trails also have no prerequisites, call to action, repeat policy, or time limit yet.
 
 Conventions: IDs are random and carry no meaning. Times are stored in UTC and shown in the institution's time zone. **PII** marks data that identifies a person. Entities marked **+** are additions to §13 of the spec.
 
@@ -15,31 +15,32 @@ Conventions: IDs are random and carry no meaning. Times are stored in UTC and sh
 | Session + | userId, token, expiresAt, IP address **PII**, user agent | Managed by Better Auth. Deleted on suspension |
 | Verification + | identifier **PII**, token, expiresAt | Email verification and password reset |
 | RateLimit + | key, count, window | Stored in the database, not memory |
-| StudentProfile | userId, graduationYear?, journeyStage, academicInterests | `leaderboardOptIn` (default false) and `communicationPreferences` arrive with those features |
+| StudentProfile | userId, graduationYear?, stageId, academicInterests | `leaderboardOptIn` (default false) and `communicationPreferences` arrive with those features |
 | ParentProfile | userId, preferences | No link to any student |
 | ConsentRecord + | userId, document, version, acceptedAt | Append-only |
 | CounselorAssignment + | counselorId, studentId, assignedBy | Unique pair |
 | DevEmail + | to **PII**, subject, url | Local testing only. Refused in production |
 | DeletionRequest + | userId, status, requestedAt, completedAt | Handled by a system administrator |
 
-Roles: `STUDENT`, `PARENT`, `COUNSELOR`, `CONTENT_ADMIN`, `SYSTEM_ADMIN`. A visitor has no account.
+Roles: `STUDENT`, `PARENT`, `COUNSELOR`, `CONTENT_AUTHOR` (writer), `CONTENT_ADMIN` (publisher), `SYSTEM_ADMIN`. A visitor has no account.
 
 **Never collected in the MVP:** date of birth, home address, phone, race or ethnicity, disability, immigration status, or financial information.
 
-## Missions and trivia
+## Stages, trails, and games
 
 | Entity | Key fields | Rules |
 |---|---|---|
-| Mission | title, slug, description, content, category, eligibleStages, audience +, missionType, pointValue, estimatedMinutes, startAt?, endAt?, status, completionRule, repeatPolicy, prerequisiteMissionId? +, mediaTranscript? +, callToAction? +, createdBy | Slug unique. Status: draft, published, archived. Prerequisites cannot form a loop |
-| MissionCompletion | userId, missionId, periodKey +, sequence +, status, startedAt, completedAt?, completionMetadata | Unique on (userId, missionId, periodKey, sequence) |
-| Quiz + | missionId, categories, questionCount | Questions are drawn at random from the categories. No time limit |
-| QuizQuestion | category, difficulty, questionText, explanation, status | Retired, not deleted, once used |
-| QuizOption | questionId, optionText, isCorrect | Exactly one correct. `isCorrect` is never sent before an answer is locked |
-| QuizAttempt | userId, quizId, questionIds +, score, startedAt, completedAt? | The question set is fixed when the attempt starts |
+| Stage | name, description, displayOrder | Name unique. New students start in the first. Cannot be deleted while a student or trail uses it |
+| Mission (a trail) | slug, status, displayOrder, startAt?, endAt?, publishedVersionId? | Status: draft (never published), published, archived (hidden). Dates are respected but have no editor yet |
+| MissionVersion + | missionId, number, status, content, revision, reviewNote?, editedById?, publishedAt? | At most one draft or in-review version per trail. Never edited after publishing |
+| MissionCompletion | userId, missionId, periodKey +, sequence +, status, startedAt, completedAt? | Unique on (userId, missionId, periodKey, sequence) |
+| QuizAttempt | userId, missionId, versionId, questionIds +, score, startedAt, completedAt? | Tied to the version it began on. One unfinished attempt per person per trail |
 | QuizAnswer + | attemptId, questionId, optionId, isCorrect, answeredAt | Unique on (attemptId, questionId). Never updated |
 | WeeklyChallenge + | missionId, startAt, endAt, status | Optional for students |
 
-`periodKey` is `once` for normal missions, or the day or week for repeatable ones. `sequence` counts attempts in that period up to the configured cap.
+`content` holds the title, description, audience, stages, points, minutes, and stops. Each stop has a name, optional reading, optional video with transcript, and one or more questions. `src/lib/trail-content.ts` defines and checks it. The correct answer is never sent to a player before their answer is locked.
+
+`periodKey` is `once` for normal trails, or the day or week for repeatable ones later.
 
 ## Rewards and progress
 

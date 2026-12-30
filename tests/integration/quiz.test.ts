@@ -4,13 +4,13 @@ import type { Actor } from "@/server/permissions";
 import { listMissions } from "@/server/services/missions";
 import { getProgress } from "@/server/services/progress";
 import { finishAttempt, getAttempt, startAttempt, submitAnswer } from "@/server/services/quiz";
-import { createActor, optionFor, PARENT_MISSION, resetDatabase, STUDENT_MISSION } from "./helpers";
+import { createActor, optionFor, PARENT_MISSION, patchPublished, resetDatabase, stageId, STUDENT_MISSION } from "./helpers";
 
 beforeEach(resetDatabase);
 
 async function answerAll(actor: Actor, attemptId: string, correctCount = 5) {
-  const { questions } = await getAttempt(actor, attemptId);
-  for (const [index, question] of questions.entries()) {
+  const { stops } = await getAttempt(actor, attemptId);
+  for (const [index, { question }] of stops.entries()) {
     await submitAnswer(actor, {
       attemptId,
       questionId: question.id,
@@ -99,18 +99,19 @@ describe("answers", () => {
   it("does not reveal the correct option before an answer is locked", async () => {
     const student = await createActor();
     const attempt = await getAttempt(student, await startAttempt(student, STUDENT_MISSION));
-    expect(attempt.questions).toHaveLength(5);
-    for (const question of attempt.questions) {
-      expect(question.feedback).toBeNull();
-      expect(Object.keys(question).sort()).toEqual(["feedback", "id", "options", "text"]);
+    expect(attempt.stops).toHaveLength(5);
+    for (const { question, feedback } of attempt.stops) {
+      expect(feedback).toBeNull();
+      expect(Object.keys(question).sort()).toEqual(["id", "options", "text"]);
       for (const option of question.options) expect(Object.keys(option).sort()).toEqual(["id", "text"]);
     }
+    expect(JSON.stringify(attempt)).not.toMatch(/correct|explanation/i);
   });
 
   it("keeps the first answer when a different one is sent later", async () => {
     const student = await createActor();
     const attemptId = await startAttempt(student, STUDENT_MISSION);
-    const questionId = (await getAttempt(student, attemptId)).questions[0]!.id;
+    const questionId = (await getAttempt(student, attemptId)).stops[0]!.question.id;
     const wrong = await optionFor(questionId, false);
     await submitAnswer(student, { attemptId, questionId, optionId: wrong });
     const retry = await submitAnswer(student, { attemptId, questionId, optionId: await optionFor(questionId, true) });
@@ -120,7 +121,7 @@ describe("answers", () => {
   it("rejects an option from another question", async () => {
     const student = await createActor();
     const attemptId = await startAttempt(student, STUDENT_MISSION);
-    const [a, b] = (await getAttempt(student, attemptId)).questions;
+    const [a, b] = (await getAttempt(student, attemptId)).stops.map((stop) => stop.question);
     await expect(
       submitAnswer(student, { attemptId, questionId: a!.id, optionId: b!.options[0]!.id }),
     ).rejects.toMatchObject({ code: "INVALID" });
@@ -152,12 +153,20 @@ describe("access", () => {
   it.each([
     ["a draft", { status: "DRAFT" as const }],
     ["not open yet", { startAt: new Date(Date.now() + 60_000) }],
-    ["for another stage", { eligibleStages: ["BELONG" as const] }],
   ])("does not start a mission that is %s", async (_label, data) => {
     await db.mission.update({ where: { slug: STUDENT_MISSION }, data });
     const student = await createActor();
     await expect(startAttempt(student, STUDENT_MISSION)).rejects.toMatchObject({ code: "NOT_FOUND" });
     expect(await listMissions(student)).toEqual([]);
+  });
+
+  it("shows a trail only to students in its stages", async () => {
+    const student = await createActor();
+    await patchPublished(STUDENT_MISSION, { stageIds: [await stageId("Belong")] });
+    expect(await listMissions(student)).toEqual([]);
+    await expect(startAttempt(student, STUDENT_MISSION)).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await db.studentProfile.update({ where: { userId: student.id }, data: { stageId: await stageId("Belong") } });
+    expect(await listMissions(student)).toHaveLength(1);
   });
 
   it("does not let staff play", async () => {

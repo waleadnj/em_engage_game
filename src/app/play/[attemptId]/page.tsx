@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { answerQuestion, finishQuiz } from "@/app/actions";
 import { QuizGame } from "@/components/quiz-game";
 import { AppError } from "@/lib/errors";
 import { attemptIdSchema } from "@/lib/validation";
@@ -15,5 +16,5 @@ export default async function PlayPage({ params }: { params: Promise<{ attemptId
     if (error instanceof AppError && error.code === "NOT_FOUND") notFound();
     throw error;
   });
-  return <QuizGame key={attempt.id} attempt={attempt} />;
+  return <QuizGame key={attempt.id} attempt={attempt} onAnswer={answerQuestion} onFinish={finishQuiz} />;
 }

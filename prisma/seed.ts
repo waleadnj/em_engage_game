@@ -14,6 +14,8 @@ const PASSWORD = "quest-local-only";
 const accounts = [
   { email: "student@example.test", name: "Sample Student", role: "STUDENT" },
   { email: "parent@example.test", name: "Sample Parent", role: "PARENT" },
+  { email: "writer@example.test", name: "Sample Writer", role: "CONTENT_AUTHOR" },
+  { email: "publisher@example.test", name: "Sample Publisher", role: "CONTENT_ADMIN" },
   { email: "admin@example.test", name: "Sample Admin", role: "SYSTEM_ADMIN" },
 ] as const;
 

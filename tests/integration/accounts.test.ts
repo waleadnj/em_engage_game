@@ -79,7 +79,7 @@ describe("permissions", () => {
     expect(await db.consentRecord.count({ where: { userId: student.id } })).toBe(1);
   });
 
-  it.each(["STUDENT", "PARENT", "COUNSELOR"] as const)("refuses aggregate reports to %s", async (role) => {
+  it.each(["STUDENT", "PARENT", "COUNSELOR", "CONTENT_AUTHOR"] as const)("refuses aggregate reports to %s", async (role) => {
     await expect(getOverview(await createActor(role))).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
 

@@ -1,6 +1,6 @@
 # College Quest: architecture and plan
 
-Status: **Plan approved. The proof of concept is built and waiting for review.** Sections 4 to 8 still apply.
+Status: **The proof of concept is approved. The content editor, moved forward from Phase 3, is built and waiting for review.**
 Source of truth for requirements: the College Quest build specification ("the spec"). Section references (§) point to it.
 
 ## 1. What was found
@@ -70,9 +70,18 @@ A unique idempotency key on the ledger is a second barrier if application code h
 - The highest level reached is recorded. Raising a threshold later never demotes anyone (§8.4).
 - Badge criteria are structured data from a fixed set of rule types (for example, "complete N missions in category X"), validated by Zod. Admins never enter code.
 
+### Trails, versions, and editing
+
+- A trail's words, questions, and settings are one validated document per version (`src/lib/trail-content.ts`), not many small tables. This departs from the entity list in §13.
+- Editing always happens on a draft. Publishing replaces the live version, and a published version never changes afterward.
+- Each game remembers the version it began on. Publishing an edit never changes a game in progress or an old result.
+- Each save raises a revision number. A save based on an older revision is refused, so two writers can't silently overwrite each other.
+- Every stop has a question, with an optional reading or video first. This follows the rule in §5.1 that viewing alone never earns points.
+- Videos come only from YouTube or Vimeo, need a transcript, and load only after the viewer presses play.
+
 ### Trivia
 
-- The server selects the questions and sends option text without marking the correct one.
+- When a stop has several questions, the server picks one at random. It sends option text without marking the correct one.
 - Each answer is locked when submitted. Only then are the correct option and explanation returned.
 - The first completed attempt can award points. Later attempts are practice and award none.
 
@@ -91,8 +100,9 @@ Suggested missions use simple, explainable rules: published, in date, matching s
 | 0 | These documents | Approved |
 | 1 | App shell, sign-in, roles, migrations, seed data | Permission tests pass and a student cannot reach admin |
 | **Proof of concept** | Phase 1 plus **one playable trivia mission**: onboarding, play, points once, level progress, one badge | You have played it and approved going on |
+| **Content editor** | Trails, stages, writer and publisher roles, people | Staff have used it to replace the sample content |
 | 2 | Rest of the student MVP | Student flows in §14 pass end to end |
-| 3 | Admin MVP | Admin flows in §14 pass end to end |
+| 3 | Rest of the admin MVP: badges and levels, participant search, audit log viewer | Admin flows in §14 pass end to end |
 | 4 | Accessibility, security, performance, backups, pilot checklist | §15 passes; staging only after approval |
 | 5 | Slate, parent enhancements, rewards | After pilot evidence |
 

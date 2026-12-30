@@ -16,7 +16,7 @@ export default async function AdminPage() {
     { label: "Active in 30 days", value: overview.active30, note: "Registered, played or earned something" },
   ];
   return (
-    <div className="mx-auto max-w-5xl px-5 py-10">
+    <>
       <h1>Overview</h1>
       <dl className="mt-6 grid gap-4 sm:grid-cols-3">
         {totals.map(({ label, value, note }) => (
@@ -64,6 +64,6 @@ export default async function AdminPage() {
         <strong>{crmAdapter().describeConnection().label}.</strong>{" "}
         <span className="text-moss">Application, deposit and enrollment figures are not available.</span>
       </p>
-    </div>
+    </>
   );
 }

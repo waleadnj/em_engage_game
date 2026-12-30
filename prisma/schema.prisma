@@ -11,6 +11,8 @@ enum Role {
   STUDENT
   PARENT
   COUNSELOR
+  /// Writes trails. Cannot publish them.
+  CONTENT_AUTHOR
   CONTENT_ADMIN
   SYSTEM_ADMIN
 }
@@ -21,26 +23,16 @@ enum AccountStatus {
   DELETED
 }
 
-enum JourneyStage {
-  DISCOVER
-  EXPLORE
-  EXPERIENCE
-  BELONG
-}
-
 enum Audience {
   STUDENT
   PARENT
 }
 
-enum MissionCategory {
-  ACADEMIC
-  CAMPUS
-  COMMUNITY
-  CAREERS
-  ADMISSIONS
-  FAMILY
-  SPECIAL_EVENT
+enum VersionStatus {
+  DRAFT
+  IN_REVIEW
+  PUBLISHED
+  RETIRED
 }
 
 enum PublicationStatus {
@@ -82,6 +74,7 @@ model User {
   levels           UserLevel[]
   events           EngagementEvent[]
   audits           AuditLog[]
+  editedVersions   MissionVersion[]    @relation("VersionEditor")
 }
 
 model Session {
@@ -145,12 +138,13 @@ model DevEmail {
 }
 
 model StudentProfile {
-  userId            String       @id
-  user              User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId            String   @id
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   graduationYear    Int?
-  journeyStage      JourneyStage @default(DISCOVER)
+  stageId           String
+  stage             Stage    @relation(fields: [stageId], references: [id], onDelete: Restrict)
   academicInterests String[]
-  updatedAt         DateTime     @updatedAt
+  updatedAt         DateTime @updatedAt
 }
 
 model ConsentRecord {
@@ -164,27 +158,61 @@ model ConsentRecord {
   @@index([userId])
 }
 
-// ---------- Missions and trivia ----------
+// ---------- Stages and trails ----------
 
+/// An enrollment stage, such as Discover. New students start in the first one.
+model Stage {
+  id           String @id @default(uuid())
+  name         String @unique
+  description  String
+  displayOrder Int
+
+  students StudentProfile[]
+}
+
+/// A trail. Its words, questions and settings live in versions, so publishing an edit never
+/// changes a game in progress or the record of one already played.
 model Mission {
-  id               String            @id @default(uuid())
-  slug             String            @unique
-  title            String
-  description      String
-  category         MissionCategory
-  audience         Audience          @default(STUDENT)
-  eligibleStages   JourneyStage[]
-  pointValue       Int
-  estimatedMinutes Int
-  startAt          DateTime?
-  endAt            DateTime?
-  status           PublicationStatus @default(DRAFT)
-  createdAt        DateTime          @default(now())
-  updatedAt        DateTime          @updatedAt
+  id                 String            @id @default(uuid())
+  slug               String            @unique
+  /// DRAFT: never published. PUBLISHED: visible to players. ARCHIVED: hidden after being published.
+  status             PublicationStatus @default(DRAFT)
+  displayOrder       Int               @default(0)
+  startAt            DateTime?
+  endAt              DateTime?
+  publishedVersionId String?           @unique
+  publishedVersion   MissionVersion?   @relation("Published", fields: [publishedVersionId], references: [id], onDelete: Restrict)
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
 
-  quiz        Quiz?
+  versions    MissionVersion[]    @relation("Versions")
+  attempts    QuizAttempt[]
   completions MissionCompletion[]
   points      PointTransaction[]
+}
+
+/// Once published, a version is never edited. At most one per trail is DRAFT or IN_REVIEW.
+model MissionVersion {
+  id          String        @id @default(uuid())
+  missionId   String
+  mission     Mission       @relation("Versions", fields: [missionId], references: [id], onDelete: Cascade)
+  number      Int
+  status      VersionStatus @default(DRAFT)
+  /// Shape and rules: src/lib/trail-content.ts.
+  content     Json
+  /// Goes up with every save, so two people cannot silently overwrite each other.
+  revision    Int           @default(1)
+  reviewNote  String?
+  editedById  String?
+  editedBy    User?         @relation("VersionEditor", fields: [editedById], references: [id], onDelete: Restrict)
+  publishedAt DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  publishedFor Mission?      @relation("Published")
+  attempts     QuizAttempt[]
+
+  @@unique([missionId, number])
 }
 
 /// periodKey and sequence support repeatable missions later. One-time missions use "once" and 1.
@@ -204,70 +232,35 @@ model MissionCompletion {
   @@index([missionId, status])
 }
 
-model Quiz {
-  id            String   @id @default(uuid())
-  missionId     String   @unique
-  mission       Mission  @relation(fields: [missionId], references: [id], onDelete: Restrict)
-  /// Questions are drawn at random from these categories.
-  categories    String[]
-  questionCount Int
-
-  attempts QuizAttempt[]
-}
-
-model QuizQuestion {
-  id           String            @id @default(uuid())
-  category     String
-  difficulty   Int               @default(1)
-  questionText String            @unique
-  explanation  String
-  status       PublicationStatus @default(DRAFT)
-
-  options QuizOption[]
-  answers QuizAnswer[]
-
-  @@index([category, status])
-}
-
-model QuizOption {
-  id         String       @id @default(uuid())
-  questionId String
-  question   QuizQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
-  optionText String
-  isCorrect  Boolean
-
-  answers QuizAnswer[]
-
-  @@index([questionId])
-}
-
 model QuizAttempt {
-  id          String    @id @default(uuid())
+  id          String         @id @default(uuid())
   userId      String
-  user        User      @relation(fields: [userId], references: [id], onDelete: Restrict)
-  quizId      String
-  quiz        Quiz      @relation(fields: [quizId], references: [id], onDelete: Restrict)
-  /// Fixed when the attempt starts.
+  user        User           @relation(fields: [userId], references: [id], onDelete: Restrict)
+  missionId   String
+  mission     Mission        @relation(fields: [missionId], references: [id], onDelete: Restrict)
+  /// The attempt keeps using this version even if a newer one is published.
+  versionId   String
+  version     MissionVersion @relation(fields: [versionId], references: [id], onDelete: Restrict)
+  /// One question per stop, fixed when the attempt starts.
   questionIds String[]
   score       Int?
-  startedAt   DateTime  @default(now())
+  startedAt   DateTime       @default(now())
   completedAt DateTime?
 
   answers QuizAnswer[]
 
-  @@index([userId, quizId])
+  @@index([userId, missionId])
 }
 
+/// questionId and optionId point into the attempt's version.
 model QuizAnswer {
-  id         String       @id @default(uuid())
+  id         String      @id @default(uuid())
   attemptId  String
-  attempt    QuizAttempt  @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  attempt    QuizAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
   questionId String
-  question   QuizQuestion @relation(fields: [questionId], references: [id], onDelete: Restrict)
   optionId   String
-  option     QuizOption   @relation(fields: [optionId], references: [id], onDelete: Restrict)
   isCorrect  Boolean
-  answeredAt DateTime     @default(now())
+  answeredAt DateTime    @default(now())
 
   @@unique([attemptId, questionId])
 }

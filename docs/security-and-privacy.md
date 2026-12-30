@@ -10,18 +10,19 @@ Nothing here is a claim of legal compliance.
 
 Checked on the server in every service function. Anything not listed is denied.
 
-| Action | Student | Parent | Counselor | Content admin | System admin |
-|---|:-:|:-:|:-:|:-:|:-:|
-| Own profile, progress, history | Yes | Yes | n/a | n/a | n/a |
-| Complete student missions | Yes | No | No | No | No |
-| Complete parent missions | No | Yes | No | No | No |
-| See a student's engagement summary | Own | No | Assigned only | No | Yes |
-| See participant email | Own | Own | Assigned only | No | Yes |
-| Edit and publish content | No | No | No | Yes | Yes |
-| Aggregate reports | No | No | No | Yes | Yes |
-| Assign journey stage | No | No | No | No | Yes |
-| Adjust points (reason required) | No | No | No | No | Yes |
-| Users, roles, settings, audit log | No | No | No | No | Yes |
+| Action | Student | Parent | Counselor | Writer | Publisher | Administrator |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|
+| Own profile, progress, history | Yes | Yes | n/a | n/a | n/a | n/a |
+| Play student trails | Yes | No | No | No | No | No |
+| Play parent trails | No | Yes | No | No | No | No |
+| Write and preview trails | No | No | No | Yes | Yes | Yes |
+| Publish, hide, and order trails; edit stages | No | No | No | No | Yes | Yes |
+| Aggregate reports | No | No | No | No | Yes | Yes |
+| Change roles and a student's stage | No | No | No | No | No | Yes |
+| See a student's engagement summary (planned) | Own | No | Assigned only | No | No | Yes |
+| Adjust points, reason required (planned) | No | No | No | No | No | Yes |
+
+Administrators look people up by exact email, so the page can't be used to browse students. Nobody can change their own role.
 
 New registrations are always Student or Parent. Staff roles are granted only by a system administrator.
 
@@ -42,14 +43,14 @@ Kept as is: scrypt password hashing, `SameSite=Lax` cookies, and origin validati
 ## Other controls
 
 - **Input:** Zod validation on every request. Prisma parameterizes queries; any raw SQL needs review.
-- **Output:** React escaping. Admin-written content is limited to safe Markdown with no raw HTML. Links must be `https`.
+- **Output:** React escaping. Staff write plain text, never HTML.
 - **Headers:** content security policy, HSTS in deployed environments, no framing.
 - **Rate limits:** sign-in and registration by IP address; every game action by account.
 - **Logs:** internal IDs only. No emails, names, tokens, or request bodies.
 - **Secrets:** environment variables, validated at startup. `.env.example` has placeholders only.
 - **Seed accounts:** the seed script refuses to run in production. The first production administrator is created by a one-time command with no default password.
 - **Dependencies:** lockfile committed and audited in CI.
-- **Tracking:** no third-party analytics, advertising, or externally hosted fonts.
+- **Tracking:** no third-party analytics, advertising, or externally hosted fonts. **Exception:** YouTube and Vimeo videos. They use each site's reduced-tracking player and load only after the viewer presses play beside a notice, but the video site can still collect data. Privacy staff should approve this, or videos should be hosted by the institution.
 
 ## Main threats
 

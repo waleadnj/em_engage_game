@@ -16,7 +16,10 @@ export default async function MissionPage({ params }: { params: Promise<{ slug: 
     <NarrowPage title={mission.title}>
       <p className="text-lg">{mission.description}</p>
       <ul className="panel grid gap-3 p-6">
-        <li>{mission.questionCount} multiple-choice questions, about {mission.estimatedMinutes} minutes, no timer.</li>
+        <li>
+          {mission.stopCount} stops with a question at each, about {mission.estimatedMinutes} minutes, no timer.
+        </li>
+        {mission.hasMaterial && <li>Some stops start with something short to read or watch.</li>}
         <li>Each answer is final once you lock it in, and you&apos;ll see why it&apos;s right or wrong.</li>
         <li>
           {done

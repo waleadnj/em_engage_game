@@ -1,0 +1,27 @@
+import type { Tx } from "@/lib/db";
+import type { Actor } from "@/server/permissions";
+
+type Action =
+  | "trail_published"
+  | "trail_hidden"
+  | "trail_shown"
+  | "trail_sent_back"
+  | "draft_discarded"
+  | "stage_created"
+  | "stage_updated"
+  | "stage_deleted"
+  | "role_granted"
+  | "student_stage_changed";
+
+/** Summaries name the thing that changed. Never include emails, names of people, or full records. */
+export async function recordAudit(
+  tx: Tx,
+  actor: Actor,
+  action: Action,
+  entity: { type: "Mission" | "Stage" | "User"; id: string },
+  summary: string,
+) {
+  await tx.auditLog.create({
+    data: { actorUserId: actor.id, action, entityType: entity.type, entityId: entity.id, summary },
+  });
+}

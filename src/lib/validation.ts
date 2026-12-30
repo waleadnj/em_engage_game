@@ -26,6 +26,15 @@ export function onboardingSchema(currentYear = new Date().getFullYear()) {
   });
 }
 
+export const idSchema = z.uuid();
+export const directionSchema = z.enum(["up", "down"]);
+
+export const stageSchema = z.object({
+  id: z.uuid().optional(),
+  name: z.string().trim().min(1, "Name the stage.").max(30, "Use 30 characters or fewer for the name."),
+  description: z.string().trim().min(1, "Describe the stage.").max(160, "Use 160 characters or fewer for the description."),
+});
+
 export const slugSchema = z.string().regex(/^[a-z0-9-]{1,80}$/);
 
 export const answerSchema = z.object({

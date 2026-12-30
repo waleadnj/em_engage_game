@@ -26,7 +26,7 @@ export default async function LandingPage() {
               </Link>
             </div>
           </div>
-          <TrailMap stops={["correct", "correct", "current", "ahead", "ahead"]} />
+          <TrailMap stops={["correct", "correct", "current", "ahead", "ahead"]} names={["Library", "Lecture hall", "The quad", "Studio", "Stadium"]} />
         </div>
       </section>
       <section className="mx-auto grid max-w-5xl gap-8 px-5 py-12 sm:grid-cols-3">

@@ -18,8 +18,14 @@ export async function completeOnboarding(
       data: { userId: actor.id, document: "privacy-notice", version: PRIVACY_NOTICE_VERSION },
     });
     if (actor.role === "STUDENT") {
+      const firstStage = await tx.stage.findFirstOrThrow({ orderBy: { displayOrder: "asc" } });
       await tx.studentProfile.create({
-        data: { userId: actor.id, graduationYear: input.graduationYear, academicInterests: input.interests },
+        data: {
+          userId: actor.id,
+          graduationYear: input.graduationYear,
+          academicInterests: input.interests,
+          stageId: firstStage.id,
+        },
       });
     }
     await recordEvent(tx, actor.id, "onboarding_completed");

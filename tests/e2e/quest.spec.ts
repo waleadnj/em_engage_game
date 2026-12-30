@@ -1,55 +1,13 @@
-import AxeBuilder from "@axe-core/playwright";
-import { expect, test as base, type Page } from "@playwright/test";
-import { randomInt, randomUUID } from "node:crypto";
+import { expect, type Page } from "@playwright/test";
 import { questions } from "../../prisma/sample-content";
+import { expectAccessible, register, signIn, test } from "./helpers";
 
-const test = base.extend({
-  extraHTTPHeaders: async ({}, provide) => {
-    await provide({ "x-test-ip": `10.${randomInt(256)}.${randomInt(256)}.${randomInt(1, 255)}` });
-  },
-});
-
-const PASSWORD = "quest-local-only";
 const all = Object.values(questions).flat();
 
-async function expectAccessible(page: Page) {
-  // Entrance animations change opacity, which would skew contrast results.
-  await page.evaluate(() => Promise.allSettled(document.getAnimations().map((animation) => animation.finished)));
-  const { violations } = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-    .analyze();
-  expect(violations.map(({ id, nodes }) => ({ id, targets: nodes.map((node) => node.target) }))).toEqual([]);
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-  expect(overflow).toBeLessThanOrEqual(0);
-}
-
-async function register(page: Page, accountType: "Student" | "Parent or guardian") {
-  const email = `${randomUUID()}@example.test`;
-  await page.goto("/sign-up");
-  await expectAccessible(page);
-  await page.getByLabel(accountType, { exact: true }).check();
-  await page.getByLabel("Display name").fill("Trail Tester");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(PASSWORD);
-  await page.getByRole("button", { name: "Create account" }).click();
-  await page.getByRole("link", { name: "Open the test outbox" }).click();
-  await page.getByRole("link", { name: `Confirm ${email}` }).click();
-  await expect(page.getByRole("heading", { name: "Welcome, Trail Tester" })).toBeVisible();
-  await expectAccessible(page);
-  await page.getByLabel(/I've read the privacy notice/).check();
-  await page.getByRole("button", { name: "Start exploring" }).click();
-  await expect(page.getByRole("heading", { name: "Level 1: Newcomer" })).toBeVisible();
-  await expectAccessible(page);
-}
-
-async function signIn(page: Page, email: string) {
-  await page.goto("/sign-in");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(PASSWORD);
-  await page.getByRole("button", { name: "Sign in" }).click();
-}
-
 async function answer(page: Page, correct: boolean, keyboard = false) {
+  const toQuestion = page.getByRole("button", { name: "Go to the question" });
+  await expect(toQuestion.or(page.getByRole("button", { name: "Lock in answer" }))).toBeVisible();
+  if (await toQuestion.isVisible()) await toQuestion.click();
   const text = await page.getByRole("heading", { level: 1 }).innerText();
   const question = all.find((candidate) => candidate.text === text)!;
   const option = page.getByLabel(correct ? question.correct : question.wrong[0], { exact: true });
@@ -75,12 +33,14 @@ test("a student registers, plays, earns points once and replays for practice", a
   await register(page, "Student");
 
   await page.getByRole("link", { name: "Start the trail" }).click();
-  await expect(page.getByText("5 multiple-choice questions")).toBeVisible();
+  await expect(page.getByText("5 stops with a question at each")).toBeVisible();
   await expectAccessible(page);
   await page.getByRole("button", { name: "Start the trail" }).click();
   await expect(page.getByText("Stop 1 of 5")).toBeVisible();
   await expectAccessible(page);
 
+  await page.getByRole("button", { name: "Go to the question" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
   await page.getByRole("button", { name: "Lock in answer" }).click();
   await expect(page.getByText("Pick an answer first.")).toBeVisible();
 
@@ -109,7 +69,7 @@ test("a student registers, plays, earns points once and replays for practice", a
   await expect(page.getByText("+100 points")).toBeHidden();
 
   await page.getByRole("button", { name: "Play again for practice" }).click();
-  await expect(page.getByText("Stop 1 of 5, practice run")).toBeVisible();
+  await expect(page.getByText("Stop 1 of 5: Library, practice run")).toBeVisible();
   await page.goto("/dashboard");
   await expect(page.getByRole("heading", { name: "Level 2: Explorer" })).toBeVisible();
   await expect(page.getByText("100 points", { exact: true })).toBeVisible();

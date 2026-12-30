@@ -1,5 +1,8 @@
 /** Sample content for development. General college knowledge only: no facts about any institution. */
 
+import { randomUUID } from "node:crypto";
+import type { TrailContent, TrailStop } from "@/lib/trail-content";
+
 type Question = { text: string; correct: string; wrong: [string, string, string]; explanation: string };
 
 export const questions: Record<string, Question[]> = {
@@ -133,30 +136,67 @@ export const questions: Record<string, Question[]> = {
   ],
 };
 
-export const missions = [
+type StopSample = { name: string; reading?: string; from: keyof typeof questions; pick: number[] };
+
+const trail = (stops: StopSample[]): TrailStop[] =>
+  stops.map(({ name, reading = "", from, pick }) => ({
+    id: randomUUID(),
+    name,
+    reading,
+    videoUrl: "",
+    transcript: "",
+    questions: pick.map((index) => {
+      const { text, correct, wrong, explanation } = questions[from]![index]!;
+      const answer = { id: randomUUID(), text: correct };
+      return {
+        id: randomUUID(),
+        text,
+        explanation,
+        options: [answer, ...wrong.map((option) => ({ id: randomUUID(), text: option }))],
+        correctOptionId: answer.id,
+      };
+    }),
+  }));
+
+/** Student trails are open to every stage. */
+export const missions: { slug: string; content: Omit<TrailContent, "stageIds"> }[] = [
   {
     slug: "college-know-how",
-    title: "The College Know-How Trail",
-    description: "Five stops, five questions. Find out how college works before you get there.",
-    category: "ACADEMIC",
-    audience: "STUDENT",
-    eligibleStages: ["DISCOVER", "EXPLORE", "EXPERIENCE", "BELONG"],
-    pointValue: 100,
-    estimatedMinutes: 3,
-    questionCategories: ["Academic life", "Campus life", "Future and careers"],
+    content: {
+      title: "The College Know-How Trail",
+      description: "Five stops, five questions. Find out how college works before you get there.",
+      audience: "STUDENT",
+      pointValue: 100,
+      estimatedMinutes: 3,
+      stops: trail([
+        {
+          name: "Library",
+          reading:
+            "The first week of a course sets up everything that follows. Two things are worth knowing on day one.\n\n- The syllabus lists the topics, due dates and how grades work.\n- Office hours are times when professors are free to talk with students.\n\nNeither is a test. Both are there to help you.",
+          from: "Academic life",
+          pick: [0, 1],
+        },
+        { name: "Lecture hall", from: "Academic life", pick: [2, 3, 4] },
+        { name: "The quad", from: "Campus life", pick: [0, 1, 2] },
+        { name: "Studio", from: "Future and careers", pick: [0, 1, 2, 3, 4] },
+        { name: "Stadium", from: "Campus life", pick: [3, 4] },
+      ]),
+    },
   },
   {
     slug: "family-know-how",
-    title: "The Family Know-How Trail",
-    description: "Five stops on aid, support and what changes when your student starts college.",
-    category: "FAMILY",
-    audience: "PARENT",
-    eligibleStages: [],
-    pointValue: 100,
-    estimatedMinutes: 3,
-    questionCategories: ["Family"],
+    content: {
+      title: "The Family Know-How Trail",
+      description: "Five stops on aid, support and what changes when your student starts college.",
+      audience: "PARENT",
+      pointValue: 100,
+      estimatedMinutes: 3,
+      stops: trail(
+        ["Library", "Lecture hall", "The quad", "Studio", "Stadium"].map((name, index) => ({ name, from: "Family", pick: [index] })),
+      ),
+    },
   },
-] as const;
+];
 
 export const levels = [
   { name: "Newcomer", minimumPoints: 0 },

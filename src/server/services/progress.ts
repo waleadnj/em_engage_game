@@ -57,7 +57,8 @@ export async function awardLevels(tx: Tx, userId: string): Promise<string | null
 
 export async function getProgress(actor: Actor) {
   requirePermission(actor, "game:play");
-  const [points, levels, reached, badges] = await Promise.all([
+  const [profile, points, levels, reached, badges] = await Promise.all([
+    db.studentProfile.findUnique({ where: { userId: actor.id }, select: { stage: { select: { name: true } } } }),
     totalPoints(db, actor.id),
     db.level.findMany({ orderBy: { minimumPoints: "asc" } }),
     db.userLevel.findMany({ where: { userId: actor.id }, select: { levelId: true } }),
@@ -81,6 +82,7 @@ export async function getProgress(actor: Actor) {
   const next = levels[currentIndex + 1];
   const floor = current?.minimumPoints ?? 0;
   return {
+    stage: profile?.stage.name ?? null,
     points,
     level: { number: currentIndex + 1, name: current?.name ?? "" },
     next: next

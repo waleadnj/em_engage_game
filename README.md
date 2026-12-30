@@ -1,6 +1,6 @@
 # College Quest
 
-A college exploration game for prospective students: short trivia trails with points, levels, and badges.
+A college exploration game for prospective students: short trails of readings, videos, and trivia with points, levels, and badges. Staff write the trails on the site.
 
 **Status: proof of concept.** For testing with fictional data only. It is not ready for real students, and it does not connect to Slate.
 
@@ -26,13 +26,15 @@ docker compose up --build
 
 The first start takes a few minutes. When it says `Ready`, open http://localhost:3000. Press Ctrl+C to stop. Your progress is kept.
 
-Create your own account, or use a sample one. The password for all three is `quest-local-only`.
+Create your own account, or use a sample one. The password for all of them is `quest-local-only`.
 
 | Email | Role |
 |---|---|
 | student@example.test | Student |
 | parent@example.test | Parent |
-| admin@example.test | Administrator |
+| writer@example.test | Writer: creates trails and sends them for review |
+| publisher@example.test | Publisher: also approves and publishes, and edits stages |
+| admin@example.test | Administrator: also manages people |
 
 No email is really sent. Confirmation links appear at http://localhost:3000/dev/outbox.
 
@@ -53,10 +55,11 @@ You need Node 22.12 or later and PostgreSQL 16.
 
 ## Not included yet
 
-Password reset, profile and privacy settings, account deletion, leaderboards, other mission types, the admin editor, and real email. Because real email is missing, the app refuses to start in production mode.
+Password reset, profile and privacy settings, account deletion, leaderboards, editing of badges and levels, scheduled trails, and real email. Because real email is missing, the app refuses to start in production mode.
 
 ## Documentation
 
+- [Writing trails](docs/admin-guide.md)
 - [Architecture and plan](docs/architecture.md)
 - [Data dictionary](docs/data-dictionary.md)
 - [Security and privacy](docs/security-and-privacy.md)

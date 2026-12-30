@@ -15,7 +15,7 @@ export default async function DashboardPage() {
       <section className="bg-pine text-white">
         <div className="mx-auto grid max-w-5xl gap-8 px-5 py-10 sm:grid-cols-[1fr_1.1fr] sm:items-end sm:py-12">
           <div>
-            <p className="text-sage">Hi, {actor.name}</p>
+            <p className="text-sage">Hi, {actor.name}{progress.stage && `. You're in the ${progress.stage} stage.`}</p>
             <h1 className="mt-1">
               Level {progress.level.number}: {progress.level.name}
             </h1>

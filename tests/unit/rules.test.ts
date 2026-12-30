@@ -3,7 +3,8 @@ import { parseConfig } from "@/lib/config";
 import { onboardingSchema } from "@/lib/validation";
 import { homePath } from "@/server/permissions";
 import { badgeCriteriaSchema } from "@/server/services/badge-rules";
-import { missions, questions } from "../../prisma/sample-content";
+import { findProblems, newTrail, parseVideo, type TrailContent } from "@/lib/trail-content";
+import { missions } from "../../prisma/sample-content";
 
 const env = {
   APP_ENV: "development",
@@ -53,12 +54,46 @@ it("sends each role to its own home", () => {
   expect(homePath({ ...actor, role: "STUDENT" })).toBe("/dashboard");
   expect(homePath({ ...actor, role: "STUDENT", onboarded: false })).toBe("/onboarding");
   expect(homePath({ ...actor, role: "SYSTEM_ADMIN" })).toBe("/admin");
+  expect(homePath({ ...actor, role: "CONTENT_AUTHOR" })).toBe("/admin/trails");
   expect(homePath({ ...actor, role: "COUNSELOR" })).toBe("/no-access");
 });
 
-it("has enough sample questions for every mission", () => {
-  for (const mission of missions) {
-    const count = mission.questionCategories.reduce((sum, category) => sum + (questions[category]?.length ?? 0), 0);
-    expect(count).toBeGreaterThanOrEqual(5);
-  }
+describe("video links", () => {
+  it.each([
+    ["https://www.youtube.com/watch?v=abcdefghijk&t=30", "https://www.youtube-nocookie.com/embed/abcdefghijk?rel=0&autoplay=1"],
+    ["https://youtu.be/abcdefghijk?si=x", "https://www.youtube-nocookie.com/embed/abcdefghijk?rel=0&autoplay=1"],
+    ["https://m.youtube.com/shorts/abcdefghijk", "https://www.youtube-nocookie.com/embed/abcdefghijk?rel=0&autoplay=1"],
+    ["https://vimeo.com/123456789", "https://player.vimeo.com/video/123456789?dnt=1&autoplay=1"],
+    ["https://vimeo.com/123456789/ab12cd", "https://player.vimeo.com/video/123456789?dnt=1&autoplay=1&h=ab12cd"],
+  ])("accepts %s", (link, embedUrl) => expect(parseVideo(link)?.embedUrl).toBe(embedUrl));
+
+  it.each([
+    "http://www.youtube.com/watch?v=abcdefghijk",
+    "https://youtube.com.evil.example/watch?v=abcdefghijk",
+    "https://evil.example/?u=youtube.com",
+    "https://www.youtube.com/@somechannel",
+    "https://www.youtube.com/",
+    "javascript:alert(1)",
+    "not a link",
+  ])("refuses %s", (link) => expect(parseVideo(link)).toBeNull());
+});
+
+describe("publishing checks", () => {
+  const ready = (): TrailContent => ({ ...structuredClone(missions[0]!.content), stageIds: [crypto.randomUUID()] });
+
+  it("passes the sample trails", () => {
+    expect(findProblems(ready())).toEqual([]);
+    expect(findProblems({ ...missions[1]!.content, stageIds: [] })).toEqual([]);
+  });
+
+  it("lists what a new trail still needs", () => {
+    const messages = findProblems(newTrail()).map((problem) => problem.message);
+    expect(messages).toEqual(expect.arrayContaining(["Add a title.", "Name the stop.", "Mark the correct answer."]));
+  });
+
+  it("requires a transcript with a video", () => {
+    const content = ready();
+    content.stops[1]!.videoUrl = "https://vimeo.com/123456789";
+    expect(findProblems(content)).toEqual([{ where: "Stop 2 (Lecture hall)", message: expect.stringContaining("transcript") }]);
+  });
 });

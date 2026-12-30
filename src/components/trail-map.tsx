@@ -1,19 +1,13 @@
 export type StopState = "ahead" | "current" | "correct" | "learned";
 
-const STOPS = [
-  { x: 60, y: 176, label: "Library" },
-  { x: 178, y: 96, label: "Lecture hall" },
-  { x: 300, y: 168, label: "The quad" },
-  { x: 424, y: 88, label: "Studio" },
-  { x: 540, y: 150, label: "Stadium" },
-] as const;
+const HEIGHTS = [176, 96, 168, 88, 150, 92, 172, 100];
 
-const LEGS = [
-  "M60 176 C 100 176, 116 96, 178 96",
-  "M178 96 C 240 96, 240 168, 300 168",
-  "M300 168 C 366 168, 362 88, 424 88",
-  "M424 88 C 486 88, 480 150, 540 150",
-];
+function layout(count: number) {
+  return Array.from({ length: count }, (_, index) => ({
+    x: count === 1 ? 300 : 60 + (index * 480) / (count - 1),
+    y: HEIGHTS[index % HEIGHTS.length]!,
+  }));
+}
 
 /** A decorative campus landmark, drawn above its stop. */
 function Landmark({ index }: { index: number }) {
@@ -25,14 +19,17 @@ function Landmark({ index }: { index: number }) {
     <path key="studio" {...common} d="M-22 0V-26L-8-36V-26L6-36V-26L20-36V0ZM-12-8H-4M6-8H12" />,
     <path key="stadium" {...common} d="M-28 0C-28-14-20-24 0-24S28-14 28 0ZM-14 0C-14-6-8-10 0-10S14-6 14 0M-20-20V-38M20-20V-38M-26-38H-14M14-38H26" />,
   ];
-  return shapes[index];
+  return shapes[index % shapes.length];
 }
 
-export function TrailMap({ stops }: { stops: StopState[] }) {
+export function TrailMap({ stops, names }: { stops: StopState[]; names: string[] }) {
+  const points = layout(stops.length);
+  // More names than this would overlap on a phone. The card below always names the current stop.
+  const showNames = stops.length <= 5;
   const currentIndex = stops.indexOf("current");
   // The marker stays at the last visited stop, so it walks to the next one instead of jumping.
   const lastReached = stops.findLastIndex((stop) => stop !== "ahead");
-  const at = STOPS[Math.max(0, lastReached)]!;
+  const at = points[Math.max(0, lastReached)]!;
   const correct = stops.filter((stop) => stop === "correct").length;
   const done = stops.filter((stop) => stop === "correct" || stop === "learned").length;
 
@@ -49,22 +46,26 @@ export function TrailMap({ stops }: { stops: StopState[] }) {
         <path d="M-10 214C110 236 190 196 300 214S500 186 610 206" />
         <path d="M-10 128C60 100 90 120 130 140S220 128 260 116S350 128 380 140S490 110 610 112" />
       </g>
-      {LEGS.map((d, index) => (
+      {points.slice(1).map((to, index) => {
+        const from = points[index]!;
+        const middle = (from.x + to.x) / 2;
+        return (
         <path
-          key={d}
-          d={d}
+          key={to.x}
+          d={`M${from.x} ${from.y}C${middle} ${from.y} ${middle} ${to.y} ${to.x} ${to.y}`}
           fill="none"
           strokeWidth="5"
           strokeLinecap="round"
           strokeDasharray={index < done ? undefined : "2 13"}
           className={index < done ? "stroke-blaze" : "stroke-white/45"}
         />
-      ))}
-      {STOPS.map((stop, index) => {
+        );
+      })}
+      {points.map((stop, index) => {
         const state = stops[index] ?? "ahead";
         const visited = state === "correct" || state === "learned";
         return (
-          <g key={stop.label} transform={`translate(${stop.x} ${stop.y})`}>
+          <g key={stop.x} transform={`translate(${stop.x} ${stop.y})`}>
             <g transform="translate(0 -24)" className={visited || state === "current" ? "text-white" : "text-white/45"}>
               <Landmark index={index} />
             </g>
@@ -83,9 +84,11 @@ export function TrailMap({ stops }: { stops: StopState[] }) {
               <path d="M-5.5 0.5L-1.5 4.5L6-4" fill="none" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" className="stroke-pine" />
             )}
             {state === "learned" && <circle r="4" className="fill-blaze" />}
-            <text y="33" textAnchor="middle" className="fill-white font-body text-[14px] font-medium">
-              {stop.label}
-            </text>
+            {showNames && (
+              <text y="33" textAnchor="middle" className="fill-white font-body text-[14px] font-medium">
+                {names[index]}
+              </text>
+            )}
           </g>
         );
       })}
