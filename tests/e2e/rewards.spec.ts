@@ -38,7 +38,7 @@ test("a publisher adds a badge and a player earns it on the map", async ({ page,
   const earnedBy = async () => Number((await card.getByText(/^Earned by \d+/).innerText()).match(/\d+/)![0]);
   const before = await earnedBy();
 
-  await player.getByRole("button", { name: "Keep flying" }).click();
+  await player.getByRole("button", { name: "Back to the map" }).click();
   await discover();
   await expect(player.getByText("New badge: Two Stops")).toBeVisible();
   await expectAccessible(player);

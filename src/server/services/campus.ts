@@ -1,9 +1,9 @@
 import { campusMaps } from "@/content/campus-maps";
 import { Prisma } from "@/generated/prisma/client";
-import { db } from "@/lib/db";
+import { db, type Tx } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 import { placeContentSchema, type Place } from "@/lib/place-content";
-import { recordEvent } from "@/server/events";
+import { recordEvent, type EventName } from "@/server/events";
 import { requirePermission, type Actor } from "@/server/permissions";
 import { awardBadges, type NewBadge } from "@/server/services/awards";
 import { getSettings } from "@/server/services/settings";
@@ -43,6 +43,12 @@ export async function listCampusProgress(actor: Actor) {
   });
 }
 
+/** Starting the map over doesn't count the same find twice in reports. */
+async function recordFirst(tx: Tx, userId: string, eventName: EventName, placeId: string) {
+  const before = await tx.engagementEvent.count({ where: { userId, eventName, relatedEntityId: placeId } });
+  if (before === 0) await recordEvent(tx, userId, eventName, { type: "Place", id: placeId });
+}
+
 /** Records that a player found a place, or solved its clue, and returns any badges that earns. Safe to repeat. */
 export async function recordPlace(actor: Actor, input: { mapId: string; placeId: string; solved: boolean }): Promise<NewBadge[]> {
   await requireCampus(actor);
@@ -52,11 +58,17 @@ export async function recordPlace(actor: Actor, input: { mapId: string; placeId:
   const key = { userId: actor.id, mapId, placeId };
   return db.$transaction(async (tx) => {
     const { count: found } = await tx.placeVisit.createMany({ data: [key], skipDuplicates: true });
-    if (found === 1) await recordEvent(tx, actor.id, "place_found", { type: "Place", id: placeId });
+    if (found === 1) await recordFirst(tx, actor.id, "place_found", placeId);
     if (solved) {
       const { count } = await tx.placeVisit.updateMany({ where: { ...key, solvedAt: null }, data: { solvedAt: new Date() } });
-      if (count === 1) await recordEvent(tx, actor.id, "place_clue_solved", { type: "Place", id: placeId });
+      if (count === 1) await recordFirst(tx, actor.id, "place_clue_solved", placeId);
     }
     return awardBadges(tx, actor.id);
   });
+}
+
+/** Lets a player explore one map from the beginning. They keep any badges it earned them. */
+export async function resetPlaces(actor: Actor, mapId: string) {
+  await requireCampus(actor);
+  await db.placeVisit.deleteMany({ where: { userId: actor.id, mapId } });
 }

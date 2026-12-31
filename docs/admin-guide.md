@@ -58,6 +58,7 @@ Publishers and administrators manage both under **Badges**.
 - Saving a badge also gives it to everyone who has already earned it. Changing a rule never takes a badge away.
 - **Retire** stops a badge from being earned. Players who have it keep it. A badge nobody has earned can be deleted instead.
 - "Find every place" counts the places on the map at that moment. Players who already have the badge keep it when you add more.
+- Players can start the campus map over. They keep badges they've earned, but a badge you add later counts only what they've found since.
 - **Levels** depend on points. The page shows how many points the live trails are worth, so you can check that every level can be reached. Changing a number never moves anyone down.
 
 ## Settings

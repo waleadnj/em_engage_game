@@ -7,7 +7,7 @@ import { answerSchema, attemptIdSchema, onboardingSchema, placeSchema, profileSc
 import { auth } from "@/server/auth";
 import { runAction as run } from "@/server/run-action";
 import { completeOnboarding } from "@/server/services/onboarding";
-import { recordPlace } from "@/server/services/campus";
+import { recordPlace, resetPlaces } from "@/server/services/campus";
 import { saveProfile } from "@/server/services/profile";
 import { finishAttempt, startAttempt, submitAnswer } from "@/server/services/quiz";
 
@@ -21,6 +21,10 @@ export async function finishQuiz(attemptId: unknown) {
 
 export async function savePlace(input: unknown) {
   return run("place", placeSchema, input, recordPlace);
+}
+
+export async function resetCampus(mapId: unknown) {
+  return run("reset-campus", slugSchema, mapId, resetPlaces);
 }
 
 export type FormState = { message: string } | null;

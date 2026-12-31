@@ -50,11 +50,12 @@ test("a place goes from writer to publisher to the map", async ({ page, browser 
     await player.goto("/campus");
     await expect(player.getByText("Found 0/11").or(player.getByText("Found 1/11"))).toBeVisible();
     // It is so close to the start that the osprey lands there at once.
-    await expect(player.getByRole("heading", { name: "The Dock", level: 1 })).toBeVisible({ timeout: 10_000 });
+    await expect(player.getByRole("heading", { name: "The Dock", level: 2 })).toBeVisible({ timeout: 10_000 });
     const picture = player.getByAltText("A wooden dock on a lake");
     await expect(picture).toBeVisible();
     expect(await picture.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(900);
     const address = (await picture.getAttribute("src"))!;
+    await player.getByRole("button", { name: "Back to the map" }).click();
     await player.getByRole("button", { name: "Sign out" }).click();
     await expect(player.getByRole("link", { name: "Create account" })).toBeVisible();
     expect((await player.request.get(address)).status()).toBe(404);

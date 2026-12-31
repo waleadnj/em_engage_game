@@ -10,9 +10,9 @@ const nameFor = async (page: Page) => {
 async function findNext(page: Page, count: number) {
   await page.getByRole("button", { name: "Fly me to the nearest one" }).click();
   await expect(page.getByText("New place found!")).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+  await expect(page.getByRole("dialog").getByRole("heading")).toBeFocused();
   if (count === 1) await expectAccessible(page);
-  await page.getByRole("button", { name: "Keep flying" }).click();
+  await page.getByRole("button", { name: "Back to the map" }).click();
   await expect(page.getByText(`Found ${count}/10`)).toBeVisible();
 }
 
@@ -72,18 +72,18 @@ test("a player goes back to a place they already found", async ({ page }) => {
   await register(page, "Student");
   await page.goto("/campus");
   await findNext(page, 1);
-  const lodge = page.getByRole("heading", { name: "The Lodge at Lakeside", level: 1 });
+  const lodge = page.getByRole("heading", { name: "The Lodge at Lakeside", level: 2 });
   const visit = page.getByRole("button", { name: "Visit The Lodge at Lakeside" });
 
   // Still over it: the button on the map opens it again, and so does Enter.
   await visit.click();
   await expect(lodge).toBeVisible();
   await expect(page.getByText("New place found!")).toBeHidden();
-  await page.getByRole("button", { name: "Keep flying" }).click();
+  await page.getByRole("button", { name: "Back to the map" }).click();
   await expect(visit).toBeVisible();
   await page.keyboard.press("Enter");
   await expect(lodge).toBeVisible();
-  await page.getByRole("button", { name: "Keep flying" }).click();
+  await page.getByRole("button", { name: "Back to the map" }).click();
 
   // Away from it the button goes, and tapping its pin flies back.
   await page.keyboard.down("ArrowDown");
@@ -102,7 +102,7 @@ test("a player goes back to a place they already found", async ({ page }) => {
     await lodge.waitFor({ timeout: 1800 }).catch(() => {});
   }
   await expect(lodge).toBeVisible();
-  await page.getByRole("button", { name: "Keep flying" }).click();
+  await page.getByRole("button", { name: "Back to the map" }).click();
 
   // And from the list, any time.
   await page.getByRole("listitem").getByRole("button", { name: "The Lodge at Lakeside" }).click();
@@ -112,6 +112,55 @@ test("a player goes back to a place they already found", async ({ page }) => {
 
 test.describe("with less motion", () => {
   test.use({ contextOptions: { reducedMotion: "reduce" } });
+  test("a place pops up over the map and closes back to it", async ({ page }) => {
+    await register(page, "Student");
+    await page.goto("/campus");
+    await page.getByRole("button", { name: "Fly me to the nearest one" }).click();
+    const card = page.getByRole("dialog", { name: "The Lodge at Lakeside" });
+    const map = page.getByRole("application");
+    const visit = page.getByRole("button", { name: "Visit The Lodge at Lakeside" });
+    const size = page.viewportSize()!;
+    await expect(card).toBeInViewport({ ratio: 1 });
+    await expect(map).toBeInViewport({ ratio: 0.9 });
+    await expect(card.getByRole("button", { name: "Back to the map" })).toBeVisible();
+    // Each way out goes back to the map, which stays in view.
+    const waysOut = [
+      () => card.getByRole("button", { name: "Close" }).click(),
+      () => page.keyboard.press("Escape"),
+      () => page.mouse.click(size.width / 2, 3),
+      () => card.getByRole("button", { name: "Back to the map" }).click(),
+    ];
+    for (const [index, leave] of waysOut.entries()) {
+      if (index > 0) await visit.click();
+      await expect(card).toBeVisible();
+      await leave();
+      await expect(card).toBeHidden();
+      await expect(map).toBeFocused();
+      await expect(map).toBeInViewport({ ratio: 0.9 });
+    }
+  });
+
+  test("a player starts the map over", async ({ page }) => {
+    await register(page, "Student");
+    await page.goto("/campus");
+    const startOver = page.getByRole("button", { name: "Start over", exact: true });
+    await expect(page.getByText("Found 0/10")).toBeVisible();
+    await expect(startOver).toBeHidden();
+    for (const count of [1, 2]) await findNext(page, count);
+    await startOver.click();
+    await expectAccessible(page);
+    await page.getByRole("button", { name: "Keep my progress" }).click();
+    await expect(startOver).toBeFocused();
+    await expect(page.getByText("Found 2/10")).toBeVisible();
+    await startOver.click();
+    await page.getByRole("button", { name: "Yes, start over" }).click();
+    await expect(page.getByText("Found 0/10")).toBeVisible();
+    await expect(page.getByRole("application")).toBeFocused();
+    await page.reload();
+    await expect(page.getByText("Found 0/10")).toBeVisible();
+    await findNext(page, 1);
+  });
+
   test("places open straight away", async ({ page }) => {
     await register(page, "Parent or guardian");
     await page.goto("/campus");

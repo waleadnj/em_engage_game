@@ -1,6 +1,6 @@
 import { beforeEach, expect, it } from "vitest";
 import { db } from "@/lib/db";
-import { listCampusProgress, recordPlace } from "@/server/services/campus";
+import { listCampusProgress, recordPlace, resetPlaces } from "@/server/services/campus";
 import { getProgress } from "@/server/services/progress";
 import { setCampusEnabled } from "@/server/services/settings";
 import { createActor, resetDatabase } from "./helpers";
@@ -42,4 +42,22 @@ it("closes for everyone when switched off, and keeps what they found", async () 
   await expect(listCampusProgress(student)).rejects.toMatchObject({ code: "NOT_FOUND" });
   await setCampusEnabled(publisher, true);
   expect((await progress(student)).found).toEqual(["lodge"]);
+});
+
+it("starts over for one player, who keeps their badges", async () => {
+  const [student, other] = [await createActor(), await createActor()];
+  for (const { id } of (await listCampusProgress(student))[0]!.places) await recordPlace(student, { ...place, placeId: id, solved: true });
+  await recordPlace(other, place);
+  await resetPlaces(student, "mars");
+  expect((await progress(student)).found).toHaveLength(10);
+  await resetPlaces(student, "galloway");
+  expect(await progress(student)).toEqual({ found: [], solved: [] });
+  expect((await progress(other)).found).toEqual(["lodge"]);
+  const earned = (await getProgress(student)).badges.filter((badge) => badge.earned).map((badge) => badge.name);
+  expect(earned).toEqual(["Campus Explorer", "Sharp Eye"]);
+  // Finding a place again isn't reported, or rewarded, twice.
+  expect(await recordPlace(student, { ...place, solved: true })).toEqual([]);
+  expect(await progress(student)).toEqual({ found: ["lodge"], solved: ["lodge"] });
+  expect(await db.engagementEvent.count({ where: { userId: student.id, relatedEntityId: "lodge" } })).toBe(2);
+  await expect(resetPlaces(await createActor("CONTENT_ADMIN"), "galloway")).rejects.toMatchObject({ code: "FORBIDDEN" });
 });

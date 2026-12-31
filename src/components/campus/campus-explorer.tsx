@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { savePlace } from "@/app/actions";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { resetCampus, savePlace } from "@/app/actions";
+import { Dialog } from "@/components/dialog";
 import { FormMessage } from "@/components/form-message";
 import { useSound } from "@/components/scene/use-sound";
 import { settingIsOn } from "@/components/scene/use-setting";
@@ -22,7 +23,14 @@ const wantsLessMotion = () => settingIsOn("motion-paused") || window.matchMedia(
 
 type Props = { map: CampusMap; places: Place[]; initialFound: string[]; initialSolved: string[] };
 
-export function CampusExplorer({ map, places, initialFound, initialSolved }: Props) {
+/** Starting over puts a fresh map in place of the old one. */
+export function CampusExplorer(props: Props) {
+  const [round, setRound] = useState(0);
+  const fresh = round > 0 && { initialFound: [], initialSolved: [] };
+  return <Explorer key={round} {...props} {...fresh} restarted={round > 0} onReset={() => setRound(round + 1)} />;
+}
+
+function Explorer({ map, places, initialFound, initialSolved, restarted, onReset }: Props & { restarted: boolean; onReset: () => void }) {
   const [found, setFound] = useState<ReadonlySet<string>>(() => new Set(initialFound));
   const [solved, setSolved] = useState<ReadonlySet<string>>(() => new Set(initialSolved));
   const [card, setCard] = useState<Card | null>(null);
@@ -34,6 +42,8 @@ export function CampusExplorer({ map, places, initialFound, initialSolved }: Pro
   /** A place already found that the osprey is over now. */
   const [below, setBelow] = useState<Place | null>(null);
   const [failed, setFailed] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const [resetting, startReset] = useTransition();
   const sound = useSound();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const cardHeading = useRef<HTMLHeadingElement>(null);
@@ -61,8 +71,10 @@ export function CampusExplorer({ map, places, initialFound, initialSolved }: Pro
 
   function open(place: Place) {
     const isNew = !found.has(place.id);
+    canvasRef.current?.scrollIntoView({ block: "nearest" });
     setCard({ place, isNew });
     setShowHint(false);
+    setNewBadges([]);
     if (!isNew) return;
     sound.play("correct");
     setFound(new Set([...found, place.id]));
@@ -70,13 +82,23 @@ export function CampusExplorer({ map, places, initialFound, initialSolved }: Pro
   }
 
   useEffect(() => {
-    live.current = { found, searching, stopped: card !== null, hint: showHint ? (target ?? undefined) : undefined };
+    live.current = { found, searching, stopped: card !== null || asking, hint: showHint ? (target ?? undefined) : undefined };
     arrive.current = open;
   });
 
+  function returnToMap() {
+    canvasRef.current?.focus({ preventScroll: true });
+    canvasRef.current?.scrollIntoView({ block: "nearest" });
+  }
+
   useEffect(() => {
     if (card) cardHeading.current?.focus();
+    // Closed, so back to the map.
+    else if (leaving.current) returnToMap();
   }, [card]);
+  useEffect(() => {
+    if (restarted) returnToMap();
+  }, [restarted]);
   useEffect(() => {
     if (target) clueHeading.current?.focus({ preventScroll: true });
   }, [target]);
@@ -84,7 +106,15 @@ export function CampusExplorer({ map, places, initialFound, initialSolved }: Pro
   function closeCard() {
     if (card) leaving.current = card.place.id;
     setCard(null);
-    canvasRef.current?.focus({ preventScroll: true });
+  }
+
+  function reset() {
+    setMessage(null);
+    startReset(async () => {
+      const result = await resetCampus(map.id).catch(() => null);
+      if (result?.ok) onReset();
+      else setMessage(result?.message ?? "We couldn't reach the server. Check your connection and try again.");
+    });
   }
 
   function flyTo(place: Place) {
@@ -321,20 +351,9 @@ export function CampusExplorer({ map, places, initialFound, initialSolved }: Pro
 
       <div className="mx-auto grid max-w-3xl gap-6 px-4 pt-6 pb-16 sm:pt-8">
         {failed && <FormMessage message="The map picture didn't load. Reload the page, or use the list below." />}
-        <FormMessage message={message} />
+        {!card && !asking && <FormMessage message={message} />}
 
-        {card ? (
-          <section className="panel animate-window p-5 sm:p-7" aria-labelledby="place">
-            {card.isNew && <p className="font-game text-lg leading-none text-good">New place found!</p>}
-            <h1 id="place" ref={cardHeading} tabIndex={-1} className={card.isNew ? "mt-3" : ""}>
-              {card.place.name}
-            </h1>
-            <PlaceCard place={card.place} />
-            <button className="btn mt-6" onClick={closeCard}>
-              Keep flying
-            </button>
-          </section>
-        ) : target ? (
+        {target ? (
           <section className="panel p-5 sm:p-7" aria-labelledby="clue">
             <p className="font-game text-lg leading-none text-sky">Find this place</p>
             <h1 id="clue" ref={clueHeading} tabIndex={-1} className="mt-3 text-2xl sm:text-3xl">
@@ -401,18 +420,23 @@ export function CampusExplorer({ map, places, initialFound, initialSolved }: Pro
                   Play the clues again
                 </button>
               )}
+              {found.size > 0 && (
+                <button
+                  className="btn-quiet"
+                  onClick={() => {
+                    setMessage(null);
+                    setAsking(true);
+                  }}
+                >
+                  Start over
+                </button>
+              )}
             </div>
             {!cluesOpen && places.length > 0 && <p className="mt-4 text-muted">Find {Math.min(CLUES_OPEN_AT, places.length)} places to open the clues, where you find them again from memory.</p>}
           </section>
         )}
 
-        <div role="status" className="grid gap-2 empty:hidden">
-          {newBadges.map((name) => (
-            <p key={name} className="rounded-lg bg-tint px-5 py-3 font-game text-lg text-sun">
-              New badge: {name}
-            </p>
-          ))}
-        </div>
+        {!card && <NewBadges names={newBadges} />}
 
         <p role="status" className={`font-game text-lg ${note?.good ? "text-good" : "text-bad"}`}>
           {note?.text ?? ""}
@@ -428,8 +452,7 @@ export function CampusExplorer({ map, places, initialFound, initialSolved }: Pro
                 .map((place) => (
                   <li key={place.id}>
                     <button
-                      className="flex min-h-11 w-full cursor-pointer items-center rounded-lg border border-line bg-white/7 px-4 py-2 text-left hover:border-sky disabled:opacity-60"
-                      disabled={card !== null}
+                      className="flex min-h-11 w-full cursor-pointer items-center rounded-lg border border-line bg-white/7 px-4 py-2 text-left hover:border-sky"
                       onClick={() => flyTo(place)}
                     >
                       {place.name}
@@ -440,6 +463,57 @@ export function CampusExplorer({ map, places, initialFound, initialSolved }: Pro
           </section>
         )}
       </div>
+
+      {card && (
+        <Dialog key={card.place.id} labelledBy="place" onClose={closeCard}>
+          {card.isNew && <p className="mb-3 font-game text-lg leading-none text-good">New place found!</p>}
+          <h2 id="place" ref={cardHeading} tabIndex={-1} className="pr-10 text-3xl">
+            {card.place.name}
+          </h2>
+          <PlaceCard place={card.place} />
+          <div className="mt-6 grid gap-4">
+            <NewBadges names={newBadges} />
+            <FormMessage message={message} />
+            <button className="btn justify-self-start" onClick={closeCard}>
+              Back to the map
+            </button>
+          </div>
+        </Dialog>
+      )}
+
+      {asking && (
+        <Dialog labelledBy="start-over" onClose={() => setAsking(false)}>
+          <h2 id="start-over" className="pr-10 text-3xl">
+            Start the map over?
+          </h2>
+          <p className="mt-3 text-lg leading-relaxed">
+            The mist comes back, and you&apos;ll find the places and solve their clues again. You keep your badges and points.
+          </p>
+          <div className="mt-6 grid gap-4">
+            <FormMessage message={message} />
+            <div className="flex flex-wrap gap-3">
+              <button className="btn" onClick={reset} disabled={resetting}>
+                Yes, start over
+              </button>
+              <button className="btn-quiet" onClick={() => setAsking(false)}>
+                Keep my progress
+              </button>
+            </div>
+          </div>
+        </Dialog>
+      )}
     </>
+  );
+}
+
+function NewBadges({ names }: { names: string[] }) {
+  return (
+    <div role="status" className="grid gap-2 empty:hidden">
+      {names.map((name) => (
+        <p key={name} className="rounded-lg bg-tint px-5 py-3 font-game text-lg text-sun">
+          New badge: {name}
+        </p>
+      ))}
+    </div>
   );
 }
