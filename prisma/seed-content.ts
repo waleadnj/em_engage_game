@@ -37,14 +37,21 @@ export async function addStarterRewards() {
 export async function seedContent() {
   await addStarterPlaces(true);
   await addStarterRewards();
+  await addSampleTrails(missions);
+}
+
+/** Publishes sample trails that are missing, open to every stage. */
+export async function addSampleTrails(trails: typeof missions) {
   const stageIds = (await db.stage.findMany({ select: { id: true } })).map((stage) => stage.id);
-  for (const [index, { slug, content }] of missions.entries()) {
+  const { _max } = await db.mission.aggregate({ _max: { displayOrder: true } });
+  const last = _max.displayOrder ?? 0;
+  for (const [index, { slug, content }] of trails.entries()) {
     if (await db.mission.findUnique({ where: { slug } })) continue;
     const complete = { ...content, stageIds: content.audience === "STUDENT" ? stageIds : [] };
     const problems = findProblems(complete);
     if (problems.length > 0) throw new Error(`Sample trail ${slug}: ${JSON.stringify(problems)}`);
     await db.$transaction(async (tx) => {
-      const mission = await tx.mission.create({ data: { slug, displayOrder: index + 1 } });
+      const mission = await tx.mission.create({ data: { slug, displayOrder: last + index + 1 } });
       const version = await tx.missionVersion.create({
         data: { missionId: mission.id, number: 1, status: "PUBLISHED", publishedAt: new Date(), content: complete },
       });

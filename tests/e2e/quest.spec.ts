@@ -36,7 +36,7 @@ test("a student registers, plays, earns points once and replays", async ({ page 
   await expectAccessible(page);
   await register(page, "Student");
 
-  await page.getByRole("link", { name: "Start the trail" }).click();
+  await page.getByRole("link", { name: "Start the trail" }).first().click();
   await expect(page.getByRole("row", { name: "Finishing the trail 50 50" })).toBeVisible();
   await expect(page.getByRole("row", { name: "Each correct answer 20 100" })).toBeVisible();
   await expect(page.getByRole("row", { name: "Most you can earn 150" })).toBeVisible();
@@ -97,10 +97,63 @@ test("a student registers, plays, earns points once and replays", async ({ page 
   expect(problems).toEqual([]);
 });
 
+test.describe("moving on", () => {
+  test.use({ contextOptions: { reducedMotion: "reduce" } });
+  test("each trail leads to the next, and the last one says so", async ({ page }) => {
+    test.setTimeout(90_000);
+    await register(page, "Student");
+    await page.getByRole("link", { name: "Start the trail" }).first().click();
+    const titles = ["The College Know-How Trail", "The Getting In Trail", "The Money Matters Trail"];
+    for (const [index, title] of titles.entries()) {
+      await expect(page.getByRole("heading", { name: title, level: 1 })).toBeVisible();
+      await page.getByRole("button", { name: "Start the trail" }).click();
+      for (let stop = 1; stop <= 5; stop++) {
+        await answer(page, true);
+        await page.getByRole("button", { name: stop === 5 ? "See your results" : "Next stop" }).click();
+      }
+      await expect(page.getByText("+150 points")).toBeVisible();
+      // A page wider than the screen makes phones misplace taps.
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
+      const next = titles[index + 1];
+      if (next) await page.getByRole("link", { name: `Next trail: ${next}` }).click();
+    }
+    await expect(page.getByText("You've finished every trail that's open to you.")).toBeVisible();
+    await expect(page.getByRole("link", { name: /^Next trail/ })).toBeHidden();
+    await expectAccessible(page);
+    await page.getByRole("link", { name: "See all trails" }).click();
+    await expect(page.getByText("You've finished every trail that's open to you")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Level 3: Campus Insider" })).toBeVisible();
+    await page.getByRole("link", { name: "explore campus" }).click();
+    await expect(page.getByRole("heading", { name: "Explore the Galloway campus" })).toBeVisible();
+  });
+});
+
+test("an answer tapped before the page has finished loading still counts", async ({ page }) => {
+  await register(page, "Student");
+  await page.goto("/missions/getting-in");
+  await page.getByRole("button", { name: "Start the trail" }).click();
+  await expect(page.getByText("Stop 1 of 5")).toBeVisible();
+  // Hold the scripts back, as a slow connection would, and answer meanwhile.
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/_next/static/**/*.js", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.reload({ waitUntil: "commit" });
+  await page.locator(".choice").nth(1).click();
+  await expect(page.locator(".choice input").nth(1)).toBeChecked();
+  await expect(page.getByRole("button", { name: "Lock in answer" })).toBeDisabled();
+  release();
+  await page.getByRole("button", { name: "Lock in answer" }).click();
+  await expect(page.getByText("Pick an answer first.")).toBeHidden();
+  await expect(page.getByRole("button", { name: "Next stop" })).toBeVisible();
+});
+
 test("a player flies between stops, then turns flights off", async ({ page }) => {
   test.setTimeout(60_000);
   await register(page, "Student");
-  await page.getByRole("link", { name: "Start the trail" }).click();
+  await page.getByRole("link", { name: "Start the trail" }).first().click();
   await expect(page.getByLabel("Fly the osprey between stops")).toBeChecked();
   await page.getByRole("button", { name: "Start the trail" }).click();
   await answer(page, true);

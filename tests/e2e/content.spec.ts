@@ -102,7 +102,7 @@ test("a trail goes from writer to publisher to student", async ({ page }) => {
   // The student in that stage plays it.
   await signIn(page, email);
   await expect(page.getByText(`You're in the ${stage} stage.`)).toBeVisible();
-  await page.getByRole("link", { name: "Start the trail" }).click();
+  await page.getByRole("link", { name: "Start the trail" }).first().click();
   await expect(page.getByRole("heading", { name: title })).toBeVisible();
   await page.getByRole("button", { name: "Start the trail" }).click();
   await expect(page.getByText("Stop 1 of 2: Garden")).toBeVisible();

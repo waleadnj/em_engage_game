@@ -3,6 +3,7 @@ import { BadgeIcon } from "@/components/badge-icon";
 import { GameScene } from "@/components/scene/game-scene";
 import { listMissions } from "@/server/services/missions";
 import { getProgress } from "@/server/services/progress";
+import { getSettings } from "@/server/services/settings";
 import { requirePlayer } from "@/server/session";
 
 export const metadata = { title: "Your quest" };
@@ -14,7 +15,10 @@ const METER = 20;
 
 export default async function DashboardPage() {
   const actor = await requirePlayer();
-  const [progress, missions] = await Promise.all([getProgress(actor), listMissions(actor)]);
+  const [progress, all, { campusEnabled }] = await Promise.all([getProgress(actor), listMissions(actor), getSettings()]);
+  const isDone = (mission: (typeof all)[number]) => mission.state === "COMPLETED";
+  // What's left to play comes first.
+  const missions = [...all.filter((mission) => !isDone(mission)), ...all.filter(isDone)];
   return (
     <>
       <div className="relative">
@@ -66,6 +70,18 @@ export default async function DashboardPage() {
         <section aria-labelledby="missions">
           <h2 id="missions">Choose a trail</h2>
           {missions.length === 0 && <p className="mt-4 text-lg text-muted">Nothing open right now. Check back soon.</p>}
+          {missions.length > 0 && missions.every(isDone) && (
+            <p className="mt-3 text-lg leading-relaxed">
+              You&apos;ve finished every trail that&apos;s open to you, and new ones will show up here. Until then, play one again to beat
+              your best score{campusEnabled && ", or "}
+              {campusEnabled && (
+                <Link href="/campus" className="link">
+                  explore campus
+                </Link>
+              )}
+              .
+            </p>
+          )}
           <ul className="mt-5 grid gap-7">
             {missions.map((mission) => (
               <li key={mission.slug} className="panel p-5 sm:p-6">

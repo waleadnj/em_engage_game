@@ -103,6 +103,70 @@ export const questions: Record<string, Question[]> = {
       explanation: "It can be as simple as asking someone how they got into their job. Classmates, faculty and alumni all count.",
     },
   ],
+  "Getting in": [
+    {
+      text: "What is a personal essay on a college application for?",
+      correct: "Showing who you are in your own words",
+      wrong: ["Listing every grade you've earned", "Proving you've read enough books", "Explaining why other colleges are worse"],
+      explanation: "Grades show what you've done. An essay lets readers hear your voice and learn what matters to you.",
+    },
+    {
+      text: "Who usually writes a letter of recommendation?",
+      correct: "A teacher or counselor who knows you well",
+      wrong: ["A parent or guardian", "A friend at the college", "You, signed with a teacher's name"],
+      explanation: "Choose someone who can give real examples of your work. Ask politely, and give them plenty of time.",
+    },
+    {
+      text: "What is a transcript?",
+      correct: "An official record of your courses and grades",
+      wrong: ["A recording of your interview", "A copy of your essay", "A list of colleges you like"],
+      explanation: "Your high school sends it for you. Ask your counseling office how and when to request one.",
+    },
+    {
+      text: "What does rolling admission mean?",
+      correct: "Applications are reviewed as they arrive",
+      wrong: ["Everyone who applies is admitted", "You must apply in person", "Decisions all come out on one day"],
+      explanation: "Applying earlier can mean hearing back earlier. Each college sets its own dates, so check them.",
+    },
+    {
+      text: "What is the best reason to visit a campus?",
+      correct: "Finding out whether it feels right for you",
+      wrong: ["Getting extra points on your application", "Meeting the president", "Choosing your parking space"],
+      explanation: "Walk around, sit in on something, and ask students what they'd change. Virtual visits help too.",
+    },
+  ],
+  "Paying for college": [
+    {
+      text: "What is the difference between the sticker price and the net price?",
+      correct: "Net price is what's left after grants and scholarships",
+      wrong: ["Net price includes only textbooks", "Sticker price is for online classes", "They always mean the same thing"],
+      explanation: "Many students pay less than the published price. Compare net prices when you compare colleges.",
+    },
+    {
+      text: "Which kind of money do you usually have to pay back?",
+      correct: "A loan",
+      wrong: ["A grant", "A scholarship", "Work-study pay"],
+      explanation: "Loans are borrowed, usually with interest. Grants and scholarships generally aren't paid back.",
+    },
+    {
+      text: "What is work-study?",
+      correct: "A part-time job offered as part of financial aid",
+      wrong: ["Studying while you eat lunch", "A class about finding jobs", "Homework you get paid to do"],
+      explanation: "Federal work-study gives eligible students part-time jobs, often on campus and around class times.",
+    },
+    {
+      text: "When should you look for scholarships?",
+      correct: "Early, and again every year",
+      wrong: ["Only after you graduate", "Only if you play a sport", "Never, they find you"],
+      explanation: "There are scholarships for all kinds of interests, and many go to students already in college.",
+    },
+    {
+      text: "Someone promises you a scholarship if you pay a fee first. What should you do?",
+      correct: "Be careful. It may be a scam",
+      wrong: ["Pay quickly before it's gone", "Send your bank password", "Tell your friends to pay too"],
+      explanation: "You shouldn't have to pay to get a scholarship. Ask a counselor or a financial aid office if you're unsure.",
+    },
+  ],
   Family: [
     {
       text: "What is the FAFSA?",
@@ -197,6 +261,34 @@ export const missions: { slug: string; content: Omit<TrailContent, "stageIds"> }
       stops: trail(
         ["Library", "Lecture hall", "The quad", "Studio", "Stadium"].map((name, index) => ({ name, from: "Family", pick: [index] })),
       ),
+    },
+  },
+];
+
+/** More student trails for trying out the site. Tests of the rules leave them out. */
+export const moreMissions: typeof missions = [
+  {
+    slug: "getting-in",
+    content: {
+      title: "The Getting In Trail",
+      description: "What applying to college really involves, one step at a time.",
+      audience: "STUDENT",
+      finishPoints: 50,
+      answerPoints: 20,
+      estimatedMinutes: 3,
+      stops: trail(["Mailbox", "Classroom", "Front office", "Calendar", "Campus gate"].map((name, index) => ({ name, from: "Getting in", pick: [index] }))),
+    },
+  },
+  {
+    slug: "money-matters",
+    content: {
+      title: "The Money Matters Trail",
+      description: "Grants, loans and scholarships, without the confusing parts.",
+      audience: "STUDENT",
+      finishPoints: 50,
+      answerPoints: 20,
+      estimatedMinutes: 3,
+      stops: trail(["Bookstore", "Bank", "Job fair", "Aid office", "Bridge"].map((name, index) => ({ name, from: "Paying for college", pick: [index] }))),
     },
   },
 ];

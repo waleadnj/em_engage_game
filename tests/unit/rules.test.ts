@@ -4,7 +4,7 @@ import { badgeSchema, levelSchema, onboardingSchema } from "@/lib/validation";
 import { homePath } from "@/server/permissions";
 import { badgeCriteriaSchema } from "@/lib/badge-rules";
 import { findProblems, newTrail, parseVideo, type TrailContent } from "@/lib/trail-content";
-import { missions } from "../../prisma/sample-content";
+import { missions, moreMissions } from "../../prisma/sample-content";
 
 const env = {
   APP_ENV: "development",
@@ -99,6 +99,7 @@ describe("publishing checks", () => {
   it("passes the sample trails", () => {
     expect(findProblems(ready())).toEqual([]);
     expect(findProblems({ ...missions[1]!.content, stageIds: [] })).toEqual([]);
+    for (const { content } of moreMissions) expect(findProblems({ ...content, stageIds: [crypto.randomUUID()] })).toEqual([]);
   });
 
   it("lists what a new trail still needs", () => {

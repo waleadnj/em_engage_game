@@ -21,7 +21,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           Skip to content
         </a>
         <SiteHeader />
-        <main id="main" className="flex-1">
+        {/* Clipped so that nothing animated can widen the page: phones then misplace every tap. */}
+        <main id="main" className="flex-1 overflow-x-clip">
           {children}
         </main>
         <footer className="bg-black py-6 text-sm text-muted">

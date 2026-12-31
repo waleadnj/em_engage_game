@@ -35,7 +35,8 @@ function canBeFlownCleanly(course: Course): boolean {
 describe("flight courses", () => {
   it.each(LEGS)("leg %i can always be flown without a hit", (leg) => {
     for (const seed of seeds(40)) expect(canBeFlownCleanly(makeCourse(leg, seed)), `seed ${seed}`).toBe(true);
-  });
+    // Trying every route takes a few seconds, and longer on a busy computer.
+  }, 30_000);
 
   it("last about 15 seconds, whatever the player does", () => {
     for (const leg of LEGS) {

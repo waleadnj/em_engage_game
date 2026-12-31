@@ -41,6 +41,15 @@ export async function findEligibleMission(tx: Tx, actor: Actor, where: { slug: s
   return mission;
 }
 
+/** The trail to suggest after this one: the next unfinished one in order, starting over from the top if need be. */
+export async function nextMission(actor: Actor, slug: string): Promise<{ slug: string; title: string } | null> {
+  const missions = await listMissions(actor);
+  const here = missions.findIndex((mission) => mission.slug === slug);
+  const inOrder = [...missions.slice(here + 1), ...missions.slice(0, Math.max(0, here))];
+  const next = inOrder.find((mission) => mission.state !== "COMPLETED");
+  return next ? { slug: next.slug, title: next.title } : null;
+}
+
 export async function listMissions(actor: Actor) {
   const [missions, completions, earned] = await Promise.all([
     openMissions(db, actor),

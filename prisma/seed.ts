@@ -2,7 +2,8 @@ import "dotenv/config";
 import { isDevelopment } from "@/lib/config";
 import { db } from "@/lib/db";
 import { auth } from "@/server/auth";
-import { seedContent } from "./seed-content";
+import { moreMissions } from "./sample-content";
+import { addSampleTrails, seedContent } from "./seed-content";
 
 if (!isDevelopment()) {
   console.error("Sample data is for development only. Set APP_ENV=development to use it.");
@@ -20,6 +21,7 @@ const accounts = [
 ] as const;
 
 await seedContent();
+await addSampleTrails(moreMissions);
 for (const { email, name, role } of accounts) {
   if (await db.user.findUnique({ where: { email } })) continue;
   await auth().api.signUpEmail({ body: { email, name, password: PASSWORD } });

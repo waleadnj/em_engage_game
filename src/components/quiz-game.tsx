@@ -6,6 +6,7 @@ import { recordCatch } from "@/components/flight/best-catch";
 import { FlightGame } from "@/components/flight/flight-game";
 import { FormMessage } from "@/components/form-message";
 import { StartMissionButton } from "@/components/start-mission-button";
+import { useReady } from "@/components/use-ready";
 import { StopMaterial } from "@/components/stop-material";
 import type { StopState } from "@/components/scene/draw-scene";
 import { GameScene } from "@/components/scene/game-scene";
@@ -25,6 +26,9 @@ type Props = {
   onFinish: (attemptId: string) => Promise<ActionResult<AttemptResult>>;
   /** The site-wide switch. Players can also turn flights off for themselves. */
   flightsEnabled?: boolean;
+  /** The trail to suggest afterward, or null when every one is finished. */
+  next?: { slug: string; title: string } | null;
+  hasCampus?: boolean;
   /** Set when an editor is trying a trail out. Nothing is saved. */
   previewExit?: string;
 };
@@ -38,14 +42,13 @@ const wantsFlights = () =>
   !settingIsOn("motion-paused") &&
   !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-export function QuizGame({ attempt, onAnswer, onFinish, flightsEnabled = false, previewExit }: Props) {
+export function QuizGame({ attempt, onAnswer, onFinish, flightsEnabled = false, next = null, hasCampus = false, previewExit }: Props) {
   const [answers, setAnswers] = useState(() => attempt.stops.map((stop) => stop.feedback));
   const [index, setIndex] = useState(() => {
     const next = answers.indexOf(null);
     return next === -1 ? attempt.stops.length - 1 : next;
   });
   const [materialDone, setMaterialDone] = useState(false);
-  const [choice, setChoice] = useState<string | null>(null);
   const [result, setResult] = useState<AttemptResult | null>(null);
   const [flight, setFlight] = useState<Flight | null>(null);
   const [flown, setFlown] = useState(0);
@@ -58,6 +61,7 @@ export function QuizGame({ attempt, onAnswer, onFinish, flightsEnabled = false, 
   const sceneRef = useRef<HTMLDivElement>(null);
   const firstRender = useRef(true);
   const sound = useSound();
+  const ready = useReady();
 
   const stop = attempt.stops[index]!;
   const { question } = stop;
@@ -85,12 +89,14 @@ export function QuizGame({ attempt, onAnswer, onFinish, flightsEnabled = false, 
     answer ? (answer.isCorrect ? "correct" : "learned") : i === index ? "current" : "ahead",
   );
 
-  function lockIn() {
-    if (!choice) return setMessage("Pick an answer first.");
+  function lockIn(form: HTMLFormElement) {
+    // The page holds the choice, not React, so an answer tapped before the scripts loaded still counts.
+    const optionId = new FormData(form).get("answer");
+    if (typeof optionId !== "string") return setMessage("Pick an answer first.");
     setMessage(null);
     startTransition(async () => {
       try {
-        const response = await onAnswer({ attemptId: attempt.id, questionId: question.id, optionId: choice });
+        const response = await onAnswer({ attemptId: attempt.id, questionId: question.id, optionId });
         if (!response.ok) return setMessage(response.message);
         sound.play(response.data.isCorrect ? "correct" : "wrong");
         setAnswers((previous) => previous.map((answer, i) => (i === index ? response.data : answer)));
@@ -104,7 +110,6 @@ export function QuizGame({ attempt, onAnswer, onFinish, flightsEnabled = false, 
     setFlight(null);
     setLastCatch(caught);
     if (caught) setCatches((previous) => [...previous, caught]);
-    setChoice(null);
     setMaterialDone(false);
     setIndex(at);
   }
@@ -178,6 +183,8 @@ export function QuizGame({ attempt, onAnswer, onFinish, flightsEnabled = false, 
             score={result?.score ?? answers.filter((answer) => answer?.isCorrect).length}
             total={attempt.stops.length}
             result={result}
+            next={next}
+            hasCampus={hasCampus}
             previewExit={previewExit}
             fish={catches.length > 0 ? { caught: totalCaught, best } : null}
           />
@@ -223,18 +230,16 @@ export function QuizGame({ attempt, onAnswer, onFinish, flightsEnabled = false, 
               onSubmit={(event) => {
                 event.preventDefault();
                 if (feedback) moveOn();
-                else lockIn();
+                else lockIn(event.currentTarget);
               }}
             >
               <fieldset disabled={feedback !== null || pending} className="grid gap-3">
                 <legend className="sr-only">{question.text}</legend>
                 {question.options.map((option) => (
                   <Choice
-                    key={option.id}
+                    key={`${option.id}:${feedback ? "locked" : "open"}`}
                     option={option}
-                    checked={(feedback?.chosenOptionId ?? choice) === option.id}
                     feedback={feedback}
-                    onSelect={() => setChoice(option.id)}
                   />
                 ))}
               </fieldset>
@@ -249,7 +254,7 @@ export function QuizGame({ attempt, onAnswer, onFinish, flightsEnabled = false, 
               )}
 
               <FormMessage message={message} />
-              <button className="btn sm:justify-self-start" disabled={pending}>
+              <button className="btn sm:justify-self-start" disabled={pending || !ready}>
                 {feedback ? (isLast ? "See your results" : "Next stop") : "Lock in answer"}
               </button>
             </form>
@@ -264,21 +269,18 @@ export function QuizGame({ attempt, onAnswer, onFinish, flightsEnabled = false, 
 
 function Choice({
   option,
-  checked,
   feedback,
-  onSelect,
 }: {
   option: { id: string; text: string };
-  checked: boolean;
   feedback: Feedback | null;
-  onSelect: () => void;
 }) {
+  const chosen = feedback?.chosenOptionId === option.id;
   const isAnswer = feedback?.correctOptionId === option.id;
-  const missed = feedback !== null && checked && !isAnswer;
+  const missed = chosen && !isAnswer;
   const tone = isAnswer ? "is-right" : missed ? "is-missed" : "";
   return (
     <label className={`choice ${tone} ${feedback ? "cursor-default" : ""}`}>
-      <input type="radio" name="answer" value={option.id} checked={checked} onChange={onSelect} />
+      <input type="radio" name="answer" value={option.id} defaultChecked={chosen} />
       <span className="flex-1 leading-snug">
         {option.text}
         {isAnswer && <span className="mt-1.5 block font-game text-base leading-none text-good">Correct answer</span>}
@@ -334,6 +336,8 @@ function Results({
   score,
   total,
   result,
+  next,
+  hasCampus,
   previewExit,
   fish,
 }: {
@@ -343,6 +347,8 @@ function Results({
   total: number;
   /** Null when returning to a game that finished earlier. */
   result: AttemptResult | null;
+  next: { slug: string; title: string } | null;
+  hasCampus: boolean;
   previewExit: string | undefined;
   fish: { caught: number; best: { best: number; isNew: boolean } | null } | null;
 }) {
@@ -379,20 +385,34 @@ function Results({
         </ul>
       )}
 
-      <div className="mt-8 flex flex-wrap items-start justify-center gap-3">
-        {previewExit ? (
-          <Link href={previewExit} className="btn">
-            Back to editing
-          </Link>
-        ) : (
-          <>
-            <Link href="/dashboard" className="btn">
-              Back to your quest
+      {previewExit ? (
+        <Link href={previewExit} className="btn mt-8">
+          Back to editing
+        </Link>
+      ) : (
+        <>
+          {next ? (
+            <Link href={`/missions/${next.slug}`} className="btn mt-8 w-full text-balance">
+              Next trail: {next.title}
+            </Link>
+          ) : (
+            <div className="mt-8">
+              <p className="text-lg">You&apos;ve finished every trail that&apos;s open to you. New ones will show up under Trails.</p>
+              {hasCampus && (
+                <Link href="/campus" className="btn mt-4 w-full">
+                  Explore campus
+                </Link>
+              )}
+            </div>
+          )}
+          <div className="mt-3 flex flex-wrap items-start justify-center gap-3">
+            <Link href="/dashboard" className="btn-quiet">
+              See all trails
             </Link>
             <StartMissionButton slug={mission.slug} label="Play again" quiet />
-          </>
-        )}
-      </div>
+          </div>
+        </>
+      )}
     </section>
   );
 }

@@ -2,8 +2,9 @@
 
 import { createAuthClient } from "better-auth/react";
 import { useRouter } from "next/navigation";
-import { useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { FormMessage } from "@/components/form-message";
+import { useReady } from "@/components/use-ready";
 import { displayNameSchema } from "@/lib/validation";
 
 const authClient = createAuthClient();
@@ -16,10 +17,6 @@ function explain({ status, message }: Failure) {
   if (status === 0 || status >= 500) return "We couldn't reach the server. Please try again.";
   return message ?? "Please check your details and try again.";
 }
-
-const never = () => () => {};
-/** False until the page's scripts are running. Sending a form before then would lose what was typed. */
-const useReady = () => useSyncExternalStore(never, () => true, () => false);
 
 function AuthForm({
   submit,

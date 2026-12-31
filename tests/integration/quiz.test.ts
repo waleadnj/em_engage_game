@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import type { Actor } from "@/server/permissions";
-import { listMissions } from "@/server/services/missions";
+import { listMissions, nextMission } from "@/server/services/missions";
 import { getProgress } from "@/server/services/progress";
 import { finishAttempt, getAttempt, startAttempt, submitAnswer } from "@/server/services/quiz";
+import { moreMissions } from "../../prisma/sample-content";
+import { addSampleTrails } from "../../prisma/seed-content";
 import { createActor, optionFor, PARENT_MISSION, patchPublished, resetDatabase, stageId, STUDENT_MISSION } from "./helpers";
 
 beforeEach(resetDatabase);
@@ -148,6 +150,30 @@ describe("answers", () => {
     const student = await createActor();
     const ids = await Promise.all(Array.from({ length: 5 }, () => startAttempt(student, STUDENT_MISSION)));
     expect(new Set(ids).size).toBe(1);
+  });
+});
+
+describe("the next trail", () => {
+  it("is the next unfinished one, then any skipped earlier, then none", async () => {
+    await addSampleTrails(moreMissions);
+    const student = await createActor();
+    const finish = (slug: string) =>
+      db.mission.findUniqueOrThrow({ where: { slug } }).then(({ id }) =>
+        db.missionCompletion.create({ data: { userId: student.id, missionId: id, status: "COMPLETED", completedAt: new Date() } }),
+      );
+    const next = async (slug: string) => (await nextMission(student, slug))?.slug ?? null;
+    expect(await next(STUDENT_MISSION)).toBe("getting-in");
+    await finish("getting-in");
+    expect(await next("getting-in")).toBe("money-matters");
+    await finish("money-matters");
+    expect(await next("money-matters")).toBe(STUDENT_MISSION);
+    await finish(STUDENT_MISSION);
+    expect(await next(STUDENT_MISSION)).toBeNull();
+  });
+
+  it("never suggests a trail meant for someone else", async () => {
+    expect(await nextMission(await createActor(), STUDENT_MISSION)).toBeNull();
+    expect(await nextMission(await createActor("PARENT"), PARENT_MISSION)).toBeNull();
   });
 });
 

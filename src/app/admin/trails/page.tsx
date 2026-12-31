@@ -32,7 +32,7 @@ export default async function TrailsPage({ searchParams }: { searchParams: Promi
       <p role="status" className="mt-2 font-semibold text-good">
         {(done && DONE[done]) || ""}
       </p>
-      <p className="mt-1 text-muted">Players see live trails in this order, if the trail is meant for them and their stage.</p>
+      <p className="mt-1 text-muted">Players see live trails in this order, if the trail is meant for them and their stage. Ones they&apos;ve finished move to the end.</p>
       {trails.length === 0 && <p className="mt-6">No trails yet. Create the first one.</p>}
       <ul className="mt-6 grid gap-3">
         {trails.map((trail, index) => {
