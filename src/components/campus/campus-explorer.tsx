@@ -12,6 +12,8 @@ import type { Place } from "@/lib/place-content";
 import { distance, fly, LANDING_RANGE, LEAVE_RANGE, nearest, placeBelow, placeTapped, steerToward, viewFor, type Flyer } from "./campus-flight";
 import { clearMist, drawCampus, makeMist } from "./draw-campus";
 
+/** However long a clue is, this much of the map stays open for flying, in screen pixels. */
+const OPEN_SKY = 150;
 /** How many places to find before the clues open. */
 const CLUES_OPEN_AT = 3;
 
@@ -43,11 +45,15 @@ function Explorer({ map, places, initialFound, initialSolved, restarted, onReset
   const [below, setBelow] = useState<Place | null>(null);
   const [failed, setFailed] = useState(false);
   const [asking, setAsking] = useState(false);
+  /** Choosing a clue's answer from a list instead of flying there. */
+  const [picking, setPicking] = useState(false);
   const [resetting, startReset] = useTransition();
   const sound = useSound();
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const overlayRef = useRef<HTMLDivElement>(null);
   const cardHeading = useRef<HTMLHeadingElement>(null);
   const clueHeading = useRef<HTMLHeadingElement>(null);
+  const wasSearching = useRef(false);
 
   const searching = target !== null;
   const missing = useMemo(() => places.filter((place) => !found.has(place.id)), [places, found]);
@@ -74,6 +80,7 @@ function Explorer({ map, places, initialFound, initialSolved, restarted, onReset
     canvasRef.current?.scrollIntoView({ block: "nearest" });
     setCard({ place, isNew });
     setShowHint(false);
+    setNote(null);
     setNewBadges([]);
     if (!isNew) return;
     sound.play("correct");
@@ -82,7 +89,7 @@ function Explorer({ map, places, initialFound, initialSolved, restarted, onReset
   }
 
   useEffect(() => {
-    live.current = { found, searching, stopped: card !== null || asking, hint: showHint ? (target ?? undefined) : undefined };
+    live.current = { found, searching, stopped: card !== null || asking || picking, hint: showHint ? (target ?? undefined) : undefined };
     arrive.current = open;
   });
 
@@ -100,12 +107,17 @@ function Explorer({ map, places, initialFound, initialSolved, restarted, onReset
     if (restarted) returnToMap();
   }, [restarted]);
   useEffect(() => {
-    if (target) clueHeading.current?.focus({ preventScroll: true });
+    if (target) {
+      clueHeading.current?.focus({ preventScroll: true });
+      canvasRef.current?.scrollIntoView({ block: "nearest" });
+    } else if (wasSearching.current) returnToMap();
+    wasSearching.current = target !== null;
   }, [target]);
 
   function closeCard() {
     if (card) leaving.current = card.place.id;
     setCard(null);
+    setNewBadges([]);
   }
 
   function reset() {
@@ -143,11 +155,12 @@ function Explorer({ map, places, initialFound, initialSolved, restarted, onReset
     if (!place) return setNote({ good: false, text: "There's no building on your list right here. Fly over one, then land." });
     if (place.id !== target.id) {
       sound.play("wrong");
-      return setNote({ good: false, text: `That's ${place.name}. Not this time, but now you know where it is.` });
+      return setNote({ good: false, text: `That's ${place.name}. Not this time.` });
     }
     sound.play("correct");
     const after = new Set([...solved, place.id]);
     setSolved(after);
+    setNewBadges([]);
     setNote({ good: true, text: `Yes! That's ${place.name}.` });
     void save(place, true);
     nextClue(after);
@@ -181,6 +194,7 @@ function Explorer({ map, places, initialFound, initialSolved, restarted, onReset
     let over: string | undefined;
     let screen = { width: 0, height: 0 };
     let zoom = 1;
+    let covered = 0;
     let frame = 0;
     let last = 0;
     let visible = true;
@@ -229,7 +243,7 @@ function Explorer({ map, places, initialFound, initialSolved, restarted, onReset
       const quick = press && pointer && event.timeStamp - press.at < 300 && distance(press, pointer) < 10;
       if (quick && !live.current.searching && !live.current.stopped) {
         // A tap on a pin, rather than a hold to fly.
-        const view = viewFor(flyer.current, map, { width: screen.width / zoom, height: screen.height / zoom });
+        const view = viewFor(flyer.current, map, { width: screen.width / zoom, height: screen.height / zoom }, covered / zoom);
         const known = places.filter((place) => live.current.found.has(place.id));
         const tapped = placeTapped(known, { x: view.x + pointer!.x / zoom, y: view.y + pointer!.y / zoom });
         if (tapped) visit.current(tapped);
@@ -250,7 +264,7 @@ function Explorer({ map, places, initialFound, initialSolved, restarted, onReset
         y += ARROWS[name]![1];
       }
       if (x || y || !pointer) return { x, y };
-      const view = viewFor(flying, map, { width: screen.width / zoom, height: screen.height / zoom });
+      const view = viewFor(flying, map, { width: screen.width / zoom, height: screen.height / zoom }, covered / zoom);
       return steerToward(flying, { x: view.x + pointer.x / zoom, y: view.y + pointer.y / zoom });
     }
 
@@ -260,6 +274,8 @@ function Explorer({ map, places, initialFound, initialSolved, restarted, onReset
       last = ms;
       if (!visible || !ready || screen.width === 0) return;
       const { found: known, searching: looking, stopped, hint } = live.current;
+      const cover = looking ? Math.max(0, Math.min(overlayRef.current!.offsetHeight, screen.height - OPEN_SKY)) : 0;
+      covered += (cover - covered) * (wantsLessMotion() ? 1 : Math.min(1, 6 * seconds));
       if (stopped) letGo();
       else {
         flyer.current = fly(flyer.current, steer(), map, seconds);
@@ -288,7 +304,7 @@ function Explorer({ map, places, initialFound, initialSolved, restarted, onReset
           arrive.current(below);
         }
       }
-      drawCampus(ctx, screen, zoom, { map, places, image, mist, flyer: flyer.current, found: known, searching: looking, hint, time: ms / 1000 });
+      drawCampus(ctx, screen, zoom, { map, places, image, mist, flyer: flyer.current, found: known, searching: looking, hint, covered, time: ms / 1000 });
     }
 
     window.addEventListener("keydown", keydown);
@@ -322,20 +338,63 @@ function Explorer({ map, places, initialFound, initialSolved, restarted, onReset
           tabIndex={0}
           aria-label={`Map of the ${map.name} campus from above. Fly with the arrow keys, or use the buttons below.`}
           role="application"
-          className="block h-[62vh] min-h-80 w-full touch-none bg-navy select-none focus-visible:-outline-offset-4"
+          className={`block min-h-80 w-full touch-none bg-navy select-none focus-visible:-outline-offset-4 ${searching ? "h-[80svh] sm:h-[70vh]" : "h-[62vh]"}`}
         />
-        <div className="pointer-events-none absolute inset-x-0 top-0 mx-auto flex max-w-5xl items-start justify-between px-4 pt-3 sm:px-5">
-          <p className="outlined font-game text-lg leading-none text-white sm:text-xl">
-            <span className="text-sun">{searching ? "Solved" : "Found"}</span> {searching ? `${solved.size}/${found.size}` : `${found.size}/${places.length}`}
-          </p>
-          <button
-            type="button"
-            aria-pressed={sound.on}
-            onClick={sound.toggle}
-            className="outlined pointer-events-auto -mt-3 min-h-11 cursor-pointer px-2 font-game text-lg leading-none text-white hover:text-sun sm:text-xl"
-          >
-            Sound <span aria-hidden="true">{sound.on ? "on" : "off"}</span>
-          </button>
+        {/* Taps pass through to the map, except on the buttons. */}
+        <div ref={overlayRef} className="pointer-events-none absolute inset-x-0 top-0 mx-auto max-w-5xl px-4 pt-3 sm:px-5">
+          <div className="flex items-start justify-between">
+            <p className="outlined font-game text-lg leading-none text-white sm:text-xl">
+              <span className="text-sun">{searching ? "Solved" : "Found"}</span> {searching ? `${solved.size}/${found.size}` : `${found.size}/${places.length}`}
+            </p>
+            <button
+              type="button"
+              aria-pressed={sound.on}
+              onClick={sound.toggle}
+              className="outlined pointer-events-auto -mt-3 min-h-11 cursor-pointer px-2 font-game text-lg leading-none text-white hover:text-sun sm:text-xl"
+            >
+              Sound <span aria-hidden="true">{sound.on ? "on" : "off"}</span>
+            </button>
+          </div>
+          <div className="mx-auto grid max-w-3xl gap-2">
+            {target && (
+              <section className="rounded-lg border-2 border-sky bg-navy/95 px-4 py-3 sm:flex sm:items-center sm:gap-5" aria-labelledby="clue">
+                <h1 id="clue" ref={clueHeading} tabIndex={-1} className="flex-1 text-base leading-snug text-wrap sm:text-lg">
+                  {target.clue}
+                </h1>
+                <div className="pointer-events-auto mt-2 flex w-fit shrink-0 flex-wrap gap-2 sm:mt-0">
+                  <button className="btn-small min-h-10" onClick={() => setShowHint(true)} disabled={showHint}>
+                    Hint
+                  </button>
+                  <button
+                    className="btn-small min-h-10"
+                    onClick={() => {
+                      setNote(null);
+                      setPicking(true);
+                    }}
+                  >
+                    Use a list
+                  </button>
+                  <button
+                    className="btn-small min-h-10"
+                    onClick={() => {
+                      setTarget(null);
+                      setNote(null);
+                      setNewBadges([]);
+                    }}
+                  >
+                    Stop
+                  </button>
+                </div>
+              </section>
+            )}
+            <p
+              role="status"
+              className={`rounded-lg bg-navy/95 px-4 py-2 font-game text-base leading-snug empty:hidden sm:text-lg ${note?.good ? "text-good" : "text-bad"}`}
+            >
+              {note?.text}
+            </p>
+            {!card && <NewBadges names={newBadges} />}
+          </div>
         </div>
         {searching && (
           <button type="button" className="btn absolute right-4 bottom-4" onClick={() => land.current()}>
@@ -354,42 +413,9 @@ function Explorer({ map, places, initialFound, initialSolved, restarted, onReset
         {!card && !asking && <FormMessage message={message} />}
 
         {target ? (
-          <section className="panel p-5 sm:p-7" aria-labelledby="clue">
-            <p className="font-game text-lg leading-none text-sky">Find this place</p>
-            <h1 id="clue" ref={clueHeading} tabIndex={-1} className="mt-3 text-2xl sm:text-3xl">
-              {target.clue}
-            </h1>
-            <p className="mt-3 text-lg">Fly there from memory, then choose Land here.</p>
-            <div className="mt-5 flex flex-wrap gap-3">
-              <button className="btn-quiet" onClick={() => setShowHint(true)} disabled={showHint}>
-                Point the way
-              </button>
-              <button
-                className="btn-quiet"
-                onClick={() => {
-                  setTarget(null);
-                  setNote(null);
-                }}
-              >
-                Back to exploring
-              </button>
-            </div>
-            <details className="mt-5">
-              <summary className="link w-fit cursor-pointer">Answer from a list instead</summary>
-              <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-                {places
-                  .filter((place) => found.has(place.id))
-                  .toSorted((a, b) => a.name.localeCompare(b.name))
-                  .map((place) => (
-                    <li key={place.id}>
-                      <button className="btn-quiet w-full" onClick={() => guess(place)}>
-                        {place.name}
-                      </button>
-                    </li>
-                  ))}
-              </ul>
-            </details>
-          </section>
+          <p className="text-lg leading-relaxed">
+            The clue is at the top of the map. Fly to the place it describes from memory, then choose <strong>Land here</strong>.
+          </p>
         ) : (
           <section className="panel p-5 sm:p-7" aria-labelledby="explore">
             <h1 id="explore">{places.length === 0 ? "Nothing on this map yet" : missing.length === 0 ? "You've found every place!" : `Explore the ${map.name} campus`}</h1>
@@ -436,12 +462,6 @@ function Explorer({ map, places, initialFound, initialSolved, restarted, onReset
           </section>
         )}
 
-        {!card && <NewBadges names={newBadges} />}
-
-        <p role="status" className={`font-game text-lg ${note?.good ? "text-good" : "text-bad"}`}>
-          {note?.text ?? ""}
-        </p>
-
         {!searching && found.size > 0 && (
           <section aria-labelledby="found">
             <h2 id="found">Places you&apos;ve found</h2>
@@ -478,6 +498,32 @@ function Explorer({ map, places, initialFound, initialSolved, restarted, onReset
               Back to the map
             </button>
           </div>
+        </Dialog>
+      )}
+
+      {picking && target && (
+        <Dialog labelledBy="pick" onClose={() => setPicking(false)}>
+          <h2 id="pick" className="pr-10 text-xl sm:text-2xl">
+            {target.clue}
+          </h2>
+          <ul className="mt-5 grid gap-2 sm:grid-cols-2">
+            {places
+              .filter((place) => found.has(place.id))
+              .toSorted((a, b) => a.name.localeCompare(b.name))
+              .map((place) => (
+                <li key={place.id}>
+                  <button
+                    className="btn-quiet w-full"
+                    onClick={() => {
+                      setPicking(false);
+                      guess(place);
+                    }}
+                  >
+                    {place.name}
+                  </button>
+                </li>
+              ))}
+          </ul>
         </Dialog>
       )}
 

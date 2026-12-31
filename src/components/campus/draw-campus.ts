@@ -105,14 +105,16 @@ export type CampusScene = {
   searching: boolean;
   /** A place to point toward. */
   hint: Place | undefined;
+  /** Screen pixels at the top that the clue covers. */
+  covered: number;
   time: number;
 };
 
 /** `zoom` is how many screen pixels one map unit covers. */
 export function drawCampus(ctx: Ctx, screen: { width: number; height: number }, zoom: number, scene: CampusScene) {
-  const { map, places, image, mist, flyer, found, searching, hint, time } = scene;
+  const { map, places, image, mist, flyer, found, searching, hint, covered, time } = scene;
   const view = { width: screen.width / zoom, height: screen.height / zoom };
-  const at = viewFor(flyer, map, view);
+  const at = viewFor(flyer, map, view, covered / zoom);
   ctx.save();
   ctx.fillStyle = P.navy;
   ctx.fillRect(0, 0, screen.width, screen.height);

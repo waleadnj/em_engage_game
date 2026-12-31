@@ -58,6 +58,15 @@ it("never shows past the edge of the map, unless the map is smaller than the vie
   expect(viewFor({ x: 500, y: 400 }, map, { width: 1400, height: 300 })).toEqual({ x: -200, y: 250 });
 });
 
+it("keeps the osprey in the middle of what a clue leaves open, even at the top of the map", () => {
+  const map = { width: 1000, height: 800 };
+  const view = { width: 400, height: 300 };
+  const onScreen = (y: number) => y - viewFor({ x: 500, y }, map, view, 100).y;
+  expect(onScreen(400)).toBe(200);
+  expect(onScreen(30)).toBe(130);
+  expect(onScreen(800)).toBe(300);
+});
+
 describe("checks before publishing a place", () => {
   const map = findMap("galloway")!;
   const [first, second] = placesOn("galloway") as [Place, Place];

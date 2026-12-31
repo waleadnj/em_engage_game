@@ -32,16 +32,27 @@ test("a player explores campus and finds places again from clues", async ({ page
   for (const count of [1, 2, 3]) await findNext(page, count);
 
   await page.getByRole("button", { name: "Solve clues" }).click();
-  await expect(page.getByText("Find this place")).toBeVisible();
+  // The clue sits on the map, and both are in view.
+  const map = page.getByRole("application");
+  const clue = page.getByRole("heading", { level: 1 });
+  await expect(clue).toBeFocused();
+  await expect(clue).toBeInViewport({ ratio: 1 });
+  await expect(map).toBeInViewport({ ratio: 0.9 });
   await expectAccessible(page);
   // Landing in the wrong spot says so.
   await page.getByRole("button", { name: "Land here" }).click();
-  await expect(page.getByText(/Not this time|no building on your list/)).toBeVisible();
-  await page.getByText("Answer from a list instead").click();
+  const reply = page.getByText(/Not this time|no building on your list/);
+  await expect(reply).toBeVisible();
+  // Both sit on the map, and leave open sky for flying.
+  const [top, bottom, area] = [(await clue.boundingBox())!, (await reply.boundingBox())!, (await map.boundingBox())!];
+  expect(top.y).toBeGreaterThanOrEqual(area.y);
+  expect(bottom.y + bottom.height).toBeLessThan(area.y + area.height - 150);
   for (let solved = 1; solved <= 3; solved++) {
     const name = await nameFor(page);
-    await page.getByRole("listitem").getByRole("button", { name, exact: true }).click();
-    await expect(page.getByText(`Yes! That's ${name}.`)).toBeVisible();
+    await page.getByRole("button", { name: "Use a list" }).click();
+    if (solved === 1) await expectAccessible(page);
+    await page.getByRole("dialog").getByRole("listitem").getByRole("button", { name, exact: true }).click();
+    await expect(page.getByText(`Yes! That's ${name}.`)).toBeInViewport();
   }
   // The last answer is still on its way to the server, so let it arrive before reloading.
   // Three places found and three clues solved make six saves.

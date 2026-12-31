@@ -57,9 +57,12 @@ export function fly(flyer: Flyer, steer: Steer, size: { width: number; height: n
   };
 }
 
-/** Where the view sits: centered on the osprey, without showing past the edge of the map. */
-export function viewFor(flyer: { x: number; y: number }, map: { width: number; height: number }, view: { width: number; height: number }) {
+/**
+ * Where the view sits: centered on the osprey, without showing past the edge of the map.
+ * `covered` is how much of the top is hidden behind something, so the osprey stays in the clear below it.
+ */
+export function viewFor(flyer: { x: number; y: number }, map: { width: number; height: number }, view: { width: number; height: number }, covered = 0) {
   const place = (at: number, whole: number, seen: number) =>
     seen >= whole ? (whole - seen) / 2 : Math.min(whole - seen, Math.max(0, at - seen / 2));
-  return { x: place(flyer.x, map.width, view.width), y: place(flyer.y, map.height, view.height) };
+  return { x: place(flyer.x, map.width, view.width), y: place(flyer.y, map.height, view.height - covered) - covered };
 }
