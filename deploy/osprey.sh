@@ -33,10 +33,20 @@ TEXT
 
 need_setup() { [[ -f .env ]] || fail "Run ./osprey.sh setup first."; }
 
+# On some servers, a security update stops programs inside a container from signaling each other. The
+# database then hangs at the start without a word, so find out before relying on it.
+check_signals() {
+  docker image inspect caddy:2 > /dev/null 2>&1 || docker pull -q caddy:2 > /dev/null || fail "Docker couldn't download what it needs. Check the server's internet connection, then try again."
+  docker run --rm --security-opt no-new-privileges:true --entrypoint sh caddy:2 -c 'sleep 30 & kill $!' > /dev/null 2>&1 ||
+    fail "This server stops programs inside Docker from signaling each other, so the database can't start. This is a known problem on Ubuntu 26.04. Follow \"If the database can't start\" in docs/server-guide.md, then run this again."
+}
+
 start() {
+  check_signals
   say "Starting. This can take a few minutes."
   if ! dc up -d --wait --wait-timeout 300; then
-    dc logs --tail 30 app >&2
+    dc ps -a >&2
+    dc logs --tail 20 db app >&2
     return 1
   fi
 }
@@ -75,6 +85,7 @@ setup() {
   esac
   [[ ! -f .env ]] || fail "This server is already set up. To change settings, edit deploy/.env, then run ./osprey.sh apply."
   docker compose version > /dev/null 2>&1 || fail "Docker isn't ready. Follow step 3 of docs/server-guide.md first."
+  check_signals
   # A new password can't open a database left from an earlier setup.
   ! docker volume inspect osprey-quest_database > /dev/null 2>&1 || fail "There's already a game database on this server, but no deploy/.env file to go with it. Put that file back, or ask for help before going on."
   local address

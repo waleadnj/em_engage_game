@@ -6,7 +6,7 @@ Type passwords only on the server. Never put them in a chat, an email, or GitHub
 
 ## 1. What you need
 
-- A VPS (virtual private server) with **plain Ubuntu 24.04**, 2 processors, 4 GB of memory, 40 GB of disk, and full ("root") access. Shared hosting won't work.
+- A VPS (virtual private server) with **plain Ubuntu 24.04** (26.04 works too, but [needs one more step](#if-the-database-cant-start)), 2 processors, 4 GB of memory, 40 GB of disk, and full ("root") access. Shared hosting won't work.
 - A web address you own, such as `quest.example.org`.
 - The server's IP address, which is four numbers such as `203.0.113.10`. The hosting company shows it after you buy.
 
@@ -172,6 +172,38 @@ sudo /opt/osprey-quest/deploy/osprey.sh test-email you@example.edu
 ```
 
 From then on, people confirm their email and reset their own passwords. **Anyone who signed up while email was off has to confirm their email the next time they sign in**, so an account with a made-up address stops working. The sample accounts keep working until you close them. To turn email off again, set `EMAIL_ADAPTER` to `'off'` and run `apply`.
+
+## If the database can't start
+
+On Ubuntu 26.04, a security update can stop programs inside a Docker container from signaling each other. The database needs that, so it hangs at the start and says nothing. To see your version, run `grep PRETTY_NAME /etc/os-release`.
+
+The simplest cure is a server with Ubuntu 24.04. To stay on 26.04, turn off the one setting behind it:
+
+```bash
+echo 'kernel.apparmor_restrict_unprivileged_unconfined=0' | sudo tee /etc/sysctl.d/90-docker-signals.conf && sudo sysctl --system > /dev/null
+```
+
+This gives up one layer of protection, which makes it harder for a program already running on the server to get around its limits. Docker's other protections stay on. That is reasonable for a demonstration, but not for a server with real students' information.
+
+If the game was already installed when this happened, remove the stuck database container, which has stored nothing yet, and carry on. **Only do this if the game has never worked on this server.**
+
+```bash
+sudo docker rm -f osprey-quest-db-1
+```
+
+```bash
+sudo /opt/osprey-quest/deploy/osprey.sh apply
+```
+
+```bash
+sudo /opt/osprey-quest/deploy/osprey.sh sample-content
+```
+
+```bash
+sudo /opt/osprey-quest/deploy/osprey.sh sample-accounts on
+```
+
+Docker has since corrected this. Once your server has a version with the correction, delete `/etc/sysctl.d/90-docker-signals.conf` and restart the server.
 
 ## Make sign-in to the server safer
 
