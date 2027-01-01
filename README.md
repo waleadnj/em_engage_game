@@ -72,5 +72,6 @@ Scheduled trails and an audit log page.
 - [Architecture and plan](docs/architecture.md)
 - [Data dictionary](docs/data-dictionary.md)
 - [Security and privacy](docs/security-and-privacy.md)
+- [Accessibility: what was checked, and what people still need to check](docs/accessibility.md)
 - [Event taxonomy](docs/event-taxonomy.md)
 - [Slate integration plan](docs/slate-integration-plan.md)

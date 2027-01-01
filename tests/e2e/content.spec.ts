@@ -71,6 +71,13 @@ test("a trail goes from writer to publisher to student", async ({ page }) => {
   await expect(pond.getByText("doesn't look like")).toBeVisible();
   await pond.getByLabel("Video link (optional)").fill("https://vimeo.com/123456789");
   await pond.getByLabel("Video transcript").fill("What the video says.");
+  await pond.getByLabel(/It has captions/).check();
+  await pond.getByLabel(/It makes sense without the picture/).check();
+  // Another video has to be checked again.
+  await pond.getByLabel("Video link (optional)").fill("https://vimeo.com/987654321");
+  await expect(pond.getByLabel(/It has captions/)).not.toBeChecked();
+  await pond.getByLabel(/It has captions/).check();
+  await pond.getByLabel(/It makes sense without the picture/).check();
   await page.getByRole("button", { name: "Save draft" }).click();
   await expect(page.getByText("Draft saved.")).toBeVisible();
   await page.reload();

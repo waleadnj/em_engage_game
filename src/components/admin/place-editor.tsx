@@ -106,7 +106,7 @@ export function PlaceEditor({ place }: { place: PlaceForEditing }) {
         </p>
       )}
 
-      <fieldset disabled={busy} className="mt-8 grid gap-8">
+      <fieldset disabled={busy} className="mt-8 grid grid-cols-1 gap-8">
         <Section title="About this place">
           <Text label="Name" value={content.name} max={PLACE_LIMITS.name} onChange={(value) => change({ name: value })} />
           <Text
@@ -153,7 +153,7 @@ export function PlaceEditor({ place }: { place: PlaceForEditing }) {
               type="file"
               accept="image/jpeg,image/png,image/webp"
               aria-describedby="photo-hint"
-              className="mt-2 block min-h-11 max-w-full"
+              className="mt-2 block min-h-11 w-full"
               onChange={(event) => {
                 const file = event.target.files?.[0];
                 // Lets the same file be chosen again after a problem.
@@ -210,7 +210,8 @@ export function PlaceEditor({ place }: { place: PlaceForEditing }) {
         {problems.length > 0 && <ProblemList problems={problems} />}
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 border-t border-line bg-surface px-5 py-3">
+      {/* Stays put on a very short or zoomed-in screen, where it would cover the form. */}
+      <div className="inset-x-0 bottom-0 border-t border-line bg-surface px-5 py-3 [@media(min-height:34rem)]:fixed">
         <div className="mx-auto grid max-w-5xl gap-2">
           <FormMessage message={message} />
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">

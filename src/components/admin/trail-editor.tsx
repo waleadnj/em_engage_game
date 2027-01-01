@@ -119,7 +119,7 @@ export function TrailEditor({ trail, stages }: { trail: TrailForEditing; stages:
         </p>
       )}
 
-      <fieldset disabled={busy} className="mt-8 grid gap-8">
+      <fieldset disabled={busy} className="mt-8 grid grid-cols-1 gap-8">
         <Section title="Trail details">
           <Text label="Title" value={content.title} max={LIMITS.title} onChange={(title) => change({ title })} />
           <Text
@@ -254,7 +254,8 @@ export function TrailEditor({ trail, stages }: { trail: TrailForEditing; stages:
         {problems.length > 0 && <ProblemList problems={problems} />}
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 border-t border-line bg-surface px-5 py-3">
+      {/* Stays put on a very short or zoomed-in screen, where it would cover the form. */}
+      <div className="inset-x-0 bottom-0 border-t border-line bg-surface px-5 py-3 [@media(min-height:34rem)]:fixed">
         <div className="mx-auto grid max-w-5xl gap-2">
           <FormMessage message={message} />
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
@@ -345,10 +346,11 @@ function StopFields({ stop, onChange }: { stop: TrailStop; onChange: (patch: Par
       />
       <Text
         label="Video link (optional)"
-        hint="A YouTube or Vimeo link. Check that it has captions."
+        hint="A YouTube or Vimeo link."
         value={stop.videoUrl}
         max={300}
-        onChange={(videoUrl) => onChange({ videoUrl })}
+        // A different video has to be checked again.
+        onChange={(videoUrl) => onChange({ videoUrl, captionsChecked: false, descriptionChecked: false })}
       />
       {videoProblem && <p className="font-medium text-bad">That doesn&apos;t look like an https link to a YouTube or Vimeo video.</p>}
       {(stop.videoUrl.trim() || stop.transcript) && (
@@ -360,6 +362,24 @@ function StopFields({ stop, onChange }: { stop: TrailStop; onChange: (patch: Par
           rows={5}
           onChange={(transcript) => onChange({ transcript })}
         />
+      )}
+      {stop.videoUrl.trim() && (
+        <fieldset>
+          <legend className="font-semibold">Watch the whole video, then confirm</legend>
+          <p className="text-sm text-muted">Accessibility rules require both. If one isn&apos;t true, choose another video or ask its owner to fix it.</p>
+          <Check
+            type="checkbox"
+            label="It has captions, and they're accurate. Automatic captions usually need correcting first."
+            checked={stop.captionsChecked}
+            onChange={(captionsChecked) => onChange({ captionsChecked })}
+          />
+          <Check
+            type="checkbox"
+            label="It makes sense without the picture: anything important on screen is also spoken."
+            checked={stop.descriptionChecked}
+            onChange={(descriptionChecked) => onChange({ descriptionChecked })}
+          />
+        </fieldset>
       )}
       {stop.questions.map((question, index) => (
         <fieldset key={question.id} className="grid gap-4 border-t border-line pt-5">

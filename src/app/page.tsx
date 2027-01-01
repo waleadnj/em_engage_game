@@ -14,12 +14,13 @@ export default async function TitleScreen() {
       <section className="relative">
         <GameScene altitude={0.64} className="h-[max(30rem,calc(100dvh-9rem))]" />
         <div className="absolute inset-0 grid content-between justify-items-center px-5 pt-[7vh] pb-12 text-center">
-          <h1 className="text-[length:clamp(6rem,min(18vw,24vh),12rem)] sm:text-[length:clamp(6rem,min(18vw,24vh),12rem)]">
+          {/* Never wider than the screen, however far someone zooms in. */}
+          <h1 className="text-[length:min(24vw,clamp(6rem,min(18vw,24vh),12rem))]">
             <span className="logotype block">Osprey </span>
             <span className="logotype -mt-[0.22em] block">Quest</span>
           </h1>
           <div className="grid justify-items-center gap-4">
-            <Link href="/sign-up" className="outlined px-4 py-2 font-game text-3xl text-white hover:text-sun">
+            <Link href="/sign-up" className="rounded-full bg-black/70 px-6 py-2 font-game text-3xl text-white hover:text-sun">
               <span className="animate-start">Press start</span>
             </Link>
             <p className="flex flex-wrap justify-center gap-x-6 gap-y-2 rounded-full bg-black/70 px-5 py-2.5">

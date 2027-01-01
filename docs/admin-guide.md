@@ -27,7 +27,7 @@ To add a colleague: they create an ordinary account and confirm their email, if 
 
 **Several questions at one stop:** each game picks one at random, which makes replays more interesting.
 
-**Videos:** paste a YouTube or Vimeo link. A transcript is required. Check that the video has captions.
+**Videos:** paste a YouTube or Vimeo link. Watch the whole video first. You need to add a transcript and confirm that it has accurate captions and makes sense without the picture. If you change the link, you confirm again.
 
 ## Change a live trail
 
@@ -67,7 +67,7 @@ Publishers and administrators can turn **flights between stops** on or off for t
 
 Publishers and administrators can also turn the **campus map** on or off. Players keep what they've found. Its starting text and sources are in [Campus map](campus-map.md).
 
-**Privacy contact** is the address shown on the privacy page. Set one before real students take part, and choose a shared inbox that someone checks.
+**Privacy contact** is the address shown on the privacy page. Set one before real students take part, and choose a shared inbox that someone checks. **Accessibility contact** works the same way for the accessibility page.
 
 ## Requests about personal information
 

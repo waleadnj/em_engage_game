@@ -7,7 +7,7 @@ export function AdminNav({ links }: { links: { href: string; label: string }[] }
   const path = usePathname();
   return (
     <nav aria-label="Staff" className="border-b border-line bg-surface">
-      <ul className="mx-auto flex max-w-5xl gap-1 overflow-x-auto px-3">
+      <ul className="mx-auto flex max-w-5xl flex-wrap gap-x-1 px-3">
         {links.map(({ href, label }) => {
           const current = href === "/admin" ? path === href : path.startsWith(href);
           return (

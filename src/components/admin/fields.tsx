@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 export function Section({ title, controls, children }: { title: string; controls?: ReactNode; children: ReactNode }) {
   return (
-    <section className="panel grid gap-5 p-5 sm:p-7" aria-label={title}>
+    <section className="panel grid grid-cols-1 gap-5 p-5 sm:p-7" aria-label={title}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2>{title}</h2>
         {controls && <div className="flex gap-2">{controls}</div>}

@@ -28,9 +28,14 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <footer className="bg-black py-6 text-sm text-muted">
           <div className="mx-auto flex max-w-5xl flex-wrap justify-between gap-x-8 px-5 gap-y-2">
             <p>Sample content for testing. Playing never affects admission, scholarships or aid.</p>
-            <a className="link" href="/privacy">
-              Privacy
-            </a>
+            <p className="flex gap-6">
+              <a className="link" href="/accessibility">
+                Accessibility
+              </a>
+              <a className="link" href="/privacy">
+                Privacy
+              </a>
+            </p>
           </div>
         </footer>
       </body>

@@ -5,7 +5,7 @@ import { resetCampus, savePlace } from "@/app/actions";
 import { Dialog } from "@/components/dialog";
 import { FormMessage } from "@/components/form-message";
 import { useSound } from "@/components/scene/use-sound";
-import { settingIsOn } from "@/components/scene/use-setting";
+import { settingIsOn, useSetting } from "@/components/scene/use-setting";
 import { PlaceCard } from "@/components/campus/place-card";
 import type { CampusMap } from "@/content/campus-maps";
 import type { Place } from "@/lib/place-content";
@@ -16,6 +16,9 @@ import { clearMist, drawCampus, makeMist } from "./draw-campus";
 const OPEN_SKY = 150;
 /** How many places to find before the clues open. */
 const CLUES_OPEN_AT = 3;
+
+/** A solid backing keeps words readable over any part of the map. */
+const HUD_BUTTON = "flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg bg-navy/95 px-3 hover:text-sun";
 
 type Card = { place: Place; isNew: boolean };
 type Note = { good: boolean; text: string };
@@ -49,6 +52,7 @@ function Explorer({ map, places, initialFound, initialSolved, restarted, onReset
   const [picking, setPicking] = useState(false);
   const [resetting, startReset] = useTransition();
   const sound = useSound();
+  const [paused, setPaused] = useSetting("motion-paused");
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
   const cardHeading = useRef<HTMLHeadingElement>(null);
@@ -275,7 +279,9 @@ function Explorer({ map, places, initialFound, initialSolved, restarted, onReset
       if (!visible || !ready || screen.width === 0) return;
       const { found: known, searching: looking, stopped, hint } = live.current;
       const cover = looking ? Math.max(0, Math.min(overlayRef.current!.offsetHeight, screen.height - OPEN_SKY)) : 0;
-      covered += (cover - covered) * (wantsLessMotion() ? 1 : Math.min(1, 6 * seconds));
+      // Nothing bobs, twinkles or flaps by itself. The osprey still goes where it's steered.
+      const calm = wantsLessMotion();
+      covered += (cover - covered) * (calm ? 1 : Math.min(1, 6 * seconds));
       if (stopped) letGo();
       else {
         flyer.current = fly(flyer.current, steer(), map, seconds);
@@ -304,7 +310,7 @@ function Explorer({ map, places, initialFound, initialSolved, restarted, onReset
           arrive.current(below);
         }
       }
-      drawCampus(ctx, screen, zoom, { map, places, image, mist, flyer: flyer.current, found: known, searching: looking, hint, covered, time: ms / 1000 });
+      drawCampus(ctx, screen, zoom, { map, places, image, mist, flyer: flyer.current, found: known, searching: looking, hint, covered, time: calm ? 0 : ms / 1000 });
     }
 
     window.addEventListener("keydown", keydown);
@@ -338,22 +344,25 @@ function Explorer({ map, places, initialFound, initialSolved, restarted, onReset
           tabIndex={0}
           aria-label={`Map of the ${map.name} campus from above. Fly with the arrow keys, or use the buttons below.`}
           role="application"
-          className={`block min-h-80 w-full touch-none bg-navy select-none focus-visible:-outline-offset-4 ${searching ? "h-[80svh] sm:h-[70vh]" : "h-[62vh]"}`}
+          className={`peer block min-h-80 w-full touch-none bg-navy select-none focus-visible:outline-none focus-visible:shadow-none ${searching ? "h-[80svh] sm:h-[70vh]" : "h-[62vh]"}`}
         />
+        {/* The map's focus outline, drawn over its edge. */}
+        <div className="pointer-events-none absolute inset-0 hidden border-4 border-sun outline-3 -outline-offset-7 outline-navy peer-focus-visible:block" />
         {/* Taps pass through to the map, except on the buttons. */}
         <div ref={overlayRef} className="pointer-events-none absolute inset-x-0 top-0 mx-auto max-w-5xl px-4 pt-3 sm:px-5">
-          <div className="flex items-start justify-between">
-            <p className="outlined font-game text-lg leading-none text-white sm:text-xl">
-              <span className="text-sun">{searching ? "Solved" : "Found"}</span> {searching ? `${solved.size}/${found.size}` : `${found.size}/${places.length}`}
+          <div className="mb-2 flex items-start justify-between gap-2 font-game text-lg leading-none text-white">
+            <p className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg bg-navy/95 px-3">
+              <span className="text-sun">{searching ? "Solved" : "Found"}</span>{" "}
+              {searching ? `${solved.size}/${found.size}` : `${found.size}/${places.length}`}
             </p>
-            <button
-              type="button"
-              aria-pressed={sound.on}
-              onClick={sound.toggle}
-              className="outlined pointer-events-auto -mt-3 min-h-11 cursor-pointer px-2 font-game text-lg leading-none text-white hover:text-sun sm:text-xl"
-            >
-              Sound <span aria-hidden="true">{sound.on ? "on" : "off"}</span>
-            </button>
+            <div className="pointer-events-auto flex flex-wrap justify-end gap-2">
+              <button type="button" onClick={() => setPaused(!paused)} className={`${HUD_BUTTON} motion-reduce:hidden`}>
+                {paused ? "Play motion" : "Pause motion"}
+              </button>
+              <button type="button" aria-pressed={sound.on} onClick={sound.toggle} className={HUD_BUTTON}>
+                Sound <span aria-hidden="true">{sound.on ? "on" : "off"}</span>
+              </button>
+            </div>
           </div>
           <div className="mx-auto grid max-w-3xl gap-2">
             {target && (
@@ -472,7 +481,7 @@ function Explorer({ map, places, initialFound, initialSolved, restarted, onReset
                 .map((place) => (
                   <li key={place.id}>
                     <button
-                      className="flex min-h-11 w-full cursor-pointer items-center rounded-lg border border-line bg-white/7 px-4 py-2 text-left hover:border-sky"
+                      className="flex min-h-11 w-full cursor-pointer items-center rounded-lg border border-sky bg-white/7 px-4 py-2 text-left hover:border-sky"
                       onClick={() => flyTo(place)}
                     >
                       {place.name}

@@ -42,9 +42,14 @@ test("a publisher turns flights off for everyone, then on again", async ({ page,
 test("a publisher sets the privacy contact that everyone sees", async ({ page }) => {
   await signIn(page, "publisher@example.test");
   await page.getByRole("link", { name: "Settings" }).click();
-  await page.getByLabel("Email").fill("privacy@example.test");
-  await page.getByRole("button", { name: "Save contact" }).click();
+  await page.getByLabel("Privacy contact email").fill("privacy@example.test");
+  await page.getByRole("button", { name: "Save contact", exact: true }).click();
   await expect(page.getByText("Saved.", { exact: true })).toBeVisible();
+  await page.getByLabel("Accessibility contact email").fill("access@example.test");
+  await page.getByRole("button", { name: "Save accessibility contact" }).click();
+  await expect(page.getByText("Saved.", { exact: true })).toHaveCount(2);
+  await page.goto("/accessibility");
+  await expect(page.getByRole("link", { name: "access@example.test" })).toBeVisible();
   await page.goto("/privacy");
   await expect(page.getByRole("link", { name: "privacy@example.test" })).toBeVisible();
   await expectAccessible(page);

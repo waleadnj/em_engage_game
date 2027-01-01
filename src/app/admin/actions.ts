@@ -17,7 +17,7 @@ import { badgeSchema,
 import { runAction, type ActionResult } from "@/server/run-action";
 import { changeRole, changeStudentStage, createResetLink, removePerson, resetPlayerName } from "@/server/services/people";
 import { deleteBadge, deleteLevel, saveBadge, saveLevel, setBadgeRetired } from "@/server/services/rewards";
-import { setCampusEnabled, setContactEmail, setFlightsEnabled } from "@/server/services/settings";
+import { setAccessibilityEmail, setCampusEnabled, setContactEmail, setFlightsEnabled } from "@/server/services/settings";
 import { savePhoto } from "@/server/services/photos";
 import {
   createPlace,
@@ -184,6 +184,11 @@ export async function setCampusForm(_: FormState, form: FormData) {
 
 export async function setContactForm(_: FormState, form: FormData) {
   return toState(await runAction("set-contact", contactEmailSchema, form.get("contactEmail"), setContactEmail), "Saved.");
+}
+
+export async function setAccessibilityContactForm(_: FormState, form: FormData) {
+  const email = form.get("accessibilityEmail");
+  return toState(await runAction("set-accessibility-contact", contactEmailSchema, email, setAccessibilityEmail), "Saved.");
 }
 
 export async function saveBadgeForm(_: FormState, form: FormData): Promise<FormState> {

@@ -396,6 +396,8 @@ model SiteSettings {
   campusEnabled  Boolean  @default(true)
   /// Shown on the privacy page for questions about personal information.
   contactEmail   String?
+  /// Shown on the accessibility page. The privacy contact stands in until it is set.
+  accessibilityEmail String?
   updatedAt      DateTime @updatedAt
 }
 

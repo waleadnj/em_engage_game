@@ -210,6 +210,8 @@ const trail = (stops: StopSample[]): TrailStop[] =>
     reading,
     videoUrl: "",
     transcript: "",
+    captionsChecked: false,
+    descriptionChecked: false,
     questions: pick.map((index) => {
       const { text, correct, wrong, explanation } = questions[from]![index]!;
       const answer = { id: randomUUID(), text: correct };

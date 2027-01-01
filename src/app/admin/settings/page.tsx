@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { setCampusForm, setContactForm, setFlightsForm } from "@/app/admin/actions";
+import { setAccessibilityContactForm, setCampusForm, setContactForm, setFlightsForm } from "@/app/admin/actions";
 import { ActionForm } from "@/components/admin/action-form";
 import { can, homePath } from "@/server/permissions";
 import { getSettings } from "@/server/services/settings";
@@ -10,7 +10,7 @@ export const metadata = { title: "Settings" };
 export default async function SettingsPage() {
   const actor = await requireActor();
   if (!can(actor, "content:publish")) redirect(homePath(actor));
-  const { flightsEnabled, campusEnabled, contactEmail } = await getSettings();
+  const { flightsEnabled, campusEnabled, contactEmail, accessibilityEmail } = await getSettings();
   return (
     <>
       <h1>Settings</h1>
@@ -48,7 +48,7 @@ export default async function SettingsPage() {
         <ActionForm action={setContactForm} announce className="mt-4 grid justify-items-start gap-3">
           <div className="w-full">
             <label htmlFor="contactEmail" className="font-semibold">
-              Email
+              Privacy contact email
             </label>
             <input
               id="contactEmail"
@@ -63,6 +63,30 @@ export default async function SettingsPage() {
           <button className="btn-quiet">Save contact</button>
         </ActionForm>
         {!contactEmail && <p className="mt-3 text-sm font-semibold">Not set yet. Add one before real students take part.</p>}
+      </section>
+      <section className="panel mt-6 max-w-2xl p-5 sm:p-6" aria-labelledby="accessibility">
+        <h2 id="accessibility">Accessibility contact</h2>
+        <p className="mt-2 leading-relaxed">
+          Shown on the accessibility page, for people who need help or find something they can&apos;t use. Until you set one, that
+          page shows the privacy contact.
+        </p>
+        <ActionForm action={setAccessibilityContactForm} announce className="mt-4 grid justify-items-start gap-3">
+          <div className="w-full">
+            <label htmlFor="accessibilityEmail" className="font-semibold">
+              Accessibility contact email
+            </label>
+            <input
+              id="accessibilityEmail"
+              key={accessibilityEmail}
+              name="accessibilityEmail"
+              type="email"
+              maxLength={254}
+              className="input mt-1.5"
+              defaultValue={accessibilityEmail ?? ""}
+            />
+          </div>
+          <button className="btn-quiet">Save accessibility contact</button>
+        </ActionForm>
       </section>
     </>
   );

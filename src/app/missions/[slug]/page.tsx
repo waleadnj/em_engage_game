@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { NarrowPage } from "@/components/narrow-page";
 import { FlightsToggle } from "@/components/flight/flights-toggle";
 import { StartMissionButton } from "@/components/start-mission-button";
@@ -6,12 +7,20 @@ import { listMissions } from "@/server/services/missions";
 import { getSettings } from "@/server/services/settings";
 import { requirePlayer } from "@/server/session";
 
-export const metadata = { title: "Trail" };
+type Props = { params: Promise<{ slug: string }> };
 
-export default async function MissionPage({ params }: { params: Promise<{ slug: string }> }) {
+const findMission = cache(async (slug: string) => {
   const actor = await requirePlayer();
+  return (await listMissions(actor)).find((candidate) => candidate.slug === slug);
+});
+
+export async function generateMetadata({ params }: Props) {
+  return { title: (await findMission((await params).slug))?.title ?? "Trail" };
+}
+
+export default async function MissionPage({ params }: Props) {
   const { slug } = await params;
-  const mission = (await listMissions(actor)).find((candidate) => candidate.slug === slug);
+  const mission = await findMission(slug);
   if (!mission) notFound();
   const { flightsEnabled } = await getSettings();
   const done = mission.state === "COMPLETED";

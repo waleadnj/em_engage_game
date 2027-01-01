@@ -7,7 +7,7 @@ import { findPerson, listLeadersForReview, removePerson, resetPlayerName } from 
 import { getHistory, getProfile, saveProfile } from "@/server/services/profile";
 import { finishAttempt, getAttempt, startAttempt, submitAnswer } from "@/server/services/quiz";
 import { getOverview } from "@/server/services/reports";
-import { getSettings, setContactEmail } from "@/server/services/settings";
+import { getSettings, setAccessibilityEmail, setContactEmail } from "@/server/services/settings";
 import { createActor, optionFor, resetDatabase, STUDENT_MISSION } from "./helpers";
 
 beforeEach(resetDatabase);
@@ -174,7 +174,10 @@ it("a publisher sets or clears the privacy contact", async () => {
   const publisher = await createActor("CONTENT_ADMIN");
   await setContactEmail(publisher, "privacy@example.test");
   expect((await getSettings()).contactEmail).toBe("privacy@example.test");
+  await setAccessibilityEmail(publisher, "access@example.test");
+  expect(await getSettings()).toMatchObject({ contactEmail: "privacy@example.test", accessibilityEmail: "access@example.test" });
   await setContactEmail(publisher, "");
   expect((await getSettings()).contactEmail).toBeNull();
+  await expect(setAccessibilityEmail(await createActor("CONTENT_AUTHOR"), "x@example.test")).rejects.toMatchObject({ code: "FORBIDDEN" });
   await expect(setContactEmail(await createActor("CONTENT_AUTHOR"), "x@example.test")).rejects.toMatchObject({ code: "FORBIDDEN" });
 });

@@ -20,7 +20,7 @@ export function PlayerNav({ isStudent, hasCampus }: { isStudent: boolean; hasCam
             <Link
               href={href}
               aria-current={path === href || path.startsWith(`${href}/`) ? "page" : undefined}
-              className="flex min-h-11 items-center px-2 font-game text-base leading-none text-white hover:text-sun aria-[current]:text-sun sm:px-3 sm:text-lg"
+              className="flex min-h-11 items-center px-2 font-game text-base leading-none text-white decoration-3 underline-offset-8 hover:text-sun aria-[current]:text-sun aria-[current]:underline sm:px-3 sm:text-lg"
             >
               {label}
             </Link>

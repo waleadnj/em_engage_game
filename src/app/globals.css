@@ -74,10 +74,14 @@
   .office :is(h1, h2, h3) { @apply font-body leading-tight font-bold tracking-tight; }
   .office h1 { @apply text-3xl; }
   .office h2 { @apply text-xl; }
-  :focus-visible { @apply outline-3 outline-offset-4 outline-sun; }
-  .office :focus-visible { @apply outline-royal; }
+  /* Browsers keep these as wide as their widest line, which pushes content off small screens. */
+  fieldset { min-width: 0; }
+  input[type="file"] { max-width: 100%; }
+  /* Gold with a dark edge on both sides, so it shows on dark panels and on bright pictures. */
+  :focus-visible { @apply outline-3 outline-offset-2 outline-sun; box-shadow: 0 0 0 7px #001a3d; }
+  .office :focus-visible { @apply outline-offset-4 outline-royal; box-shadow: none; }
   /* Focused by script so that screen readers follow along. Not a control. */
-  [tabindex="-1"]:focus-visible { outline: none; }
+  [tabindex="-1"]:focus-visible { outline: none; box-shadow: none; }
 }
 
 @layer components {
@@ -118,17 +122,20 @@
   .input { @apply min-h-12 w-full rounded-lg border-2 border-sky bg-white px-3.5 text-base text-black; }
   .office .input { @apply rounded-md border border-muted; }
 
-  /* A menu row with a cursor. The real radio or checkbox is still there for keyboards and screen readers. */
+  /* A menu row that draws its own radio button or checkbox. The real one is still there for keyboards and screen readers. */
   .choice {
-    @apply relative flex min-h-13 cursor-pointer items-center gap-3 rounded-lg border-2 border-line bg-white/7 py-2.5 pr-4 pl-11
-      text-lg leading-snug transition-colors hover:border-sky hover:bg-white/12
+    @apply relative flex min-h-13 cursor-pointer items-center gap-3 rounded-lg border-2 border-sky bg-white/7 py-2.5 pr-4 pl-12
+      text-lg leading-snug transition-colors hover:border-white hover:bg-white/12
       has-checked:border-[#ecdfa8] has-checked:text-black
       has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-white;
   }
   .choice:has(:checked) { background: linear-gradient(#ffe08a, #ffc423 48%, #f4b02a); }
   .choice input { @apply absolute inset-0 cursor-[inherit] opacity-0; }
-  .choice::before { @apply absolute left-4 hidden h-4 w-3 bg-current; content: ""; clip-path: polygon(0 0, 100% 50%, 0 100%); }
-  .choice:hover::before, .choice:has(:checked)::before, .choice:has(:focus-visible)::before { @apply block; }
+  /* Made of borders, which stay visible in Windows high contrast mode. */
+  .choice::before { @apply absolute left-3.5 size-5.5 rounded-sm border-2 border-current; content: ""; }
+  .choice:has([type="radio"])::before { @apply rounded-full; }
+  .choice:has(:checked)::after { @apply absolute left-5.5 h-3.5 w-1.5 -translate-y-0.5 rotate-45 border-r-3 border-b-3 border-current; content: ""; }
+  .choice:has([type="radio"]:checked)::after { @apply left-5 size-2.5 translate-y-0 rotate-0 rounded-full border-5; }
   .choice.is-right { @apply border-good text-white; background: rgb(0 0 0 / 0.45); }
   .choice.is-missed { @apply border-bad text-white; background: rgb(0 0 0 / 0.45); }
 

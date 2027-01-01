@@ -90,7 +90,7 @@ A shared password for the whole site (`osprey.sh site-password on`) can keep str
 - [ ] Privacy and legal: FERPA, COPPA, and state student-privacy review
 - [ ] Minimum age and consent process. The MVP does not collect date of birth, and **a checkbox alone should not be treated as age verification**
 - [ ] Information security review, including staff sign-in requirements
-- [ ] Accessibility review
+- [ ] Accessibility review, starting from [the checklist](accessibility.md), with an accessibility contact set under Settings
 - [ ] Enrollment leadership approval of content and use of insights
 - [ ] Retention schedule, and whether an office contact is enough for removal requests
 - [ ] A privacy contact address set under Settings, with someone assigned to answer it

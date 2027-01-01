@@ -4,7 +4,7 @@ import { badgeSchema, levelSchema, onboardingSchema } from "@/lib/validation";
 import { smtpOptions } from "@/server/integrations/email";
 import { homePath } from "@/server/permissions";
 import { badgeCriteriaSchema } from "@/lib/badge-rules";
-import { findProblems, newTrail, parseVideo, type TrailContent } from "@/lib/trail-content";
+import { findProblems, newTrail, parseVideo, trailContentSchema, type TrailContent } from "@/lib/trail-content";
 import { missions, moreMissions } from "../../prisma/sample-content";
 
 const env = {
@@ -87,9 +87,9 @@ it("sends each role to its own home", () => {
 
 describe("video links", () => {
   it.each([
-    ["https://www.youtube.com/watch?v=abcdefghijk&t=30", "https://www.youtube-nocookie.com/embed/abcdefghijk?rel=0&autoplay=1"],
-    ["https://youtu.be/abcdefghijk?si=x", "https://www.youtube-nocookie.com/embed/abcdefghijk?rel=0&autoplay=1"],
-    ["https://m.youtube.com/shorts/abcdefghijk", "https://www.youtube-nocookie.com/embed/abcdefghijk?rel=0&autoplay=1"],
+    ["https://www.youtube.com/watch?v=abcdefghijk&t=30", "https://www.youtube-nocookie.com/embed/abcdefghijk?rel=0&autoplay=1&cc_load_policy=1"],
+    ["https://youtu.be/abcdefghijk?si=x", "https://www.youtube-nocookie.com/embed/abcdefghijk?rel=0&autoplay=1&cc_load_policy=1"],
+    ["https://m.youtube.com/shorts/abcdefghijk", "https://www.youtube-nocookie.com/embed/abcdefghijk?rel=0&autoplay=1&cc_load_policy=1"],
     ["https://vimeo.com/123456789", "https://player.vimeo.com/video/123456789?dnt=1&autoplay=1"],
     ["https://vimeo.com/123456789/ab12cd", "https://player.vimeo.com/video/123456789?dnt=1&autoplay=1&h=ab12cd"],
   ])("accepts %s", (link, embedUrl) => expect(parseVideo(link)?.embedUrl).toBe(embedUrl));
@@ -119,9 +119,22 @@ describe("publishing checks", () => {
     expect(messages).toEqual(expect.arrayContaining(["Add a title.", "Name the stop.", "Mark the correct answer."]));
   });
 
-  it("requires a transcript with a video", () => {
+  it("requires a transcript, captions and a spoken version with a video", () => {
     const content = ready();
     content.stops[1]!.videoUrl = "https://vimeo.com/123456789";
-    expect(findProblems(content)).toEqual([{ where: "Stop 2 (Lecture hall)", message: expect.stringContaining("transcript") }]);
+    expect(findProblems(content)).toEqual(
+      ["transcript", "captions", "without the picture"].map((word) => ({ where: "Stop 2 (Lecture hall)", message: expect.stringContaining(word) })),
+    );
+    Object.assign(content.stops[1]!, { transcript: "Hello.", captionsChecked: true, descriptionChecked: true });
+    expect(findProblems(content)).toEqual([]);
+  });
+
+  it("still reads trails saved before videos had to be checked", () => {
+    const old = JSON.parse(JSON.stringify(ready()));
+    for (const stop of old.stops) {
+      delete stop.captionsChecked;
+      delete stop.descriptionChecked;
+    }
+    expect(trailContentSchema.parse(old).stops[0]).toMatchObject({ captionsChecked: false, descriptionChecked: false });
   });
 });

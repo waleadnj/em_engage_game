@@ -39,6 +39,9 @@ const stop = z.object({
   reading: text(LIMITS.reading),
   videoUrl: text(300),
   transcript: text(LIMITS.transcript),
+  /** What the writer has checked about the video. Missing from trails saved before these were asked. */
+  captionsChecked: z.boolean().default(false),
+  descriptionChecked: z.boolean().default(false),
   /** Each game uses one of these, picked at random. */
   questions: z.array(question).max(LIMITS.maxQuestions),
 });
@@ -80,6 +83,8 @@ export const newStop = (): TrailStop => ({
   reading: "",
   videoUrl: "",
   transcript: "",
+  captionsChecked: false,
+  descriptionChecked: false,
   questions: [newQuestion()],
 });
 
@@ -99,7 +104,7 @@ export const mostPoints = (content: Pick<TrailContent, "finishPoints" | "answerP
 
 export type Video = { provider: "YouTube" | "Vimeo"; embedUrl: string };
 
-/** Turns a pasted YouTube or Vimeo link into its privacy-friendly player. Anything else is refused. */
+/** Turns a pasted YouTube or Vimeo link into its privacy-friendly player. YouTube starts with captions showing. Anything else is refused. */
 export function parseVideo(link: string): Video | null {
   let url: URL;
   try {
@@ -117,7 +122,7 @@ export function parseVideo(link: string): Video | null {
     youtube = path[0] === "watch" ? url.searchParams.get("v") : ["shorts", "embed", "live"].includes(path[0]!) ? path[1] : null;
   }
   if (youtube && /^[\w-]{11}$/.test(youtube)) {
-    return { provider: "YouTube", embedUrl: `https://www.youtube-nocookie.com/embed/${youtube}?rel=0&autoplay=1` };
+    return { provider: "YouTube", embedUrl: `https://www.youtube-nocookie.com/embed/${youtube}?rel=0&autoplay=1&cc_load_policy=1` };
   }
 
   const vimeo = host === "vimeo.com" ? path[0] : host === "player.vimeo.com" ? path[1] : undefined;
@@ -155,6 +160,8 @@ export function findProblems(content: TrailContent): Problem[] {
     if (!blank(s.videoUrl)) {
       if (!parseVideo(s.videoUrl)) add(where, "Use an https link to a YouTube or Vimeo video.");
       if (blank(s.transcript)) add(where, "Add a transcript, so people who can't hear or play the video can take part.");
+      if (!s.captionsChecked) add(where, "Check that the video has accurate captions, then tick the box to say so.");
+      if (!s.descriptionChecked) add(where, "Check that the video makes sense without the picture, then tick the box to say so.");
     }
     if (s.questions.length === 0) add(where, "Add a question.");
     s.questions.forEach((q, questionIndex) => {

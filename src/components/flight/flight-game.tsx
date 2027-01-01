@@ -57,7 +57,8 @@ export function FlightGame({ leg, seed, destination, explain, onLand, onSkip, he
         setPhase((current) => (current === "flying" ? "paused" : current === "paused" ? "flying" : current));
       }
       if (!up && event.key !== "ArrowDown") return;
-      // Otherwise the page scrolls.
+      // These keys scroll the page as usual until the flight is under way.
+      if (down && live.current.phase !== "flying") return;
       event.preventDefault();
       pointer = "none";
       if (up) keys.up = down;
