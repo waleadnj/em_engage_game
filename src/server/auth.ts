@@ -2,11 +2,13 @@ import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { APIError } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
-import { config } from "@/lib/config";
+import { config, emailIsOn } from "@/lib/config";
 import { db } from "@/lib/db";
 import { displayNameSchema } from "@/lib/validation";
 import { recordEvent } from "@/server/events";
 import { emailAdapter } from "@/server/integrations/email";
+
+export const RESET_LINK_SECONDS = 60 * 60;
 
 function createAuth() {
   const env = config();
@@ -31,16 +33,20 @@ function createAuth() {
       enabled: true,
       minPasswordLength: 10,
       maxPasswordLength: 128,
-      requireEmailVerification: true,
+      requireEmailVerification: emailIsOn(),
       revokeSessionsOnPasswordReset: true,
-      resetPasswordTokenExpiresIn: 60 * 60,
-      sendResetPassword: async ({ user, url }) => {
-        await emailAdapter().send({ to: user.email, subject: "Reset your Osprey Quest password", url });
-      },
+      resetPasswordTokenExpiresIn: RESET_LINK_SECONDS,
+      // Without email, src/server/services/people.ts makes the links instead.
+      ...(emailIsOn() && {
+        sendResetPassword: async ({ user, url }: { user: { email: string }; url: string }) => {
+          await emailAdapter().send({ to: user.email, subject: "Reset your Osprey Quest password", url });
+        },
+      }),
     },
     emailVerification: {
-      sendOnSignUp: true,
-      sendOnSignIn: true,
+      // An account made while email was off is asked to confirm at its next sign-in after email is turned on.
+      sendOnSignUp: emailIsOn(),
+      sendOnSignIn: emailIsOn(),
       autoSignInAfterVerification: true,
       sendVerificationEmail: async ({ user, url }) => {
         await emailAdapter().send({ to: user.email, subject: "Confirm your email for Osprey Quest", url });
@@ -89,7 +95,8 @@ function createAuth() {
         create: {
           before: async (session) => {
             const user = await db.user.findUnique({ where: { id: session.userId }, select: { status: true } });
-            if (user?.status !== "ACTIVE") {
+            // Not found means the account is being created in this same transaction. New ones are always active.
+            if (user && user.status !== "ACTIVE") {
               throw new APIError("FORBIDDEN", { message: "This account is not active. Please contact support." });
             }
           },

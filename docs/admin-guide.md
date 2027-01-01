@@ -10,7 +10,7 @@ For staff who write, approve, or manage content.
 | Publisher | Everything a writer can, plus publish, hide, and reorder trails, edit stages, and change settings |
 | Administrator | Everything a publisher can, plus give people roles and move students between stages |
 
-To add a colleague: they create an ordinary account and confirm their email. An administrator then opens **People**, finds their email, and chooses a role.
+To add a colleague: they create an ordinary account and confirm their email, if the site sends email. An administrator then opens **People**, finds their email, and chooses a role.
 
 ## Write a trail
 

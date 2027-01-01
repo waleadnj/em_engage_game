@@ -15,7 +15,7 @@ import { badgeSchema,
   stageSchema,
 } from "@/lib/validation";
 import { runAction, type ActionResult } from "@/server/run-action";
-import { changeRole, changeStudentStage, removePerson, resetPlayerName } from "@/server/services/people";
+import { changeRole, changeStudentStage, createResetLink, removePerson, resetPlayerName } from "@/server/services/people";
 import { deleteBadge, deleteLevel, saveBadge, saveLevel, setBadgeRetired } from "@/server/services/rewards";
 import { setCampusEnabled, setContactEmail, setFlightsEnabled } from "@/server/services/settings";
 import { savePhoto } from "@/server/services/photos";
@@ -234,6 +234,12 @@ export async function changeStageForm(_: FormState, form: FormData) {
 
 export async function resetNameForm(_: FormState, form: FormData) {
   return toState(await runAction("reset-name", userId, form.get("userId"), resetPlayerName), "Name reset.");
+}
+
+/** The message is the link itself. */
+export async function createResetLinkForm(_: FormState, form: FormData): Promise<FormState> {
+  const result = await runAction("reset-link", userId, form.get("userId"), createResetLink);
+  return result.ok ? { ok: true, message: result.data } : toState(result, "");
 }
 
 export async function removePersonForm(_: FormState, form: FormData): Promise<FormState> {

@@ -2,9 +2,9 @@
 
 Nothing here is a claim of legal compliance.
 
-**Built and tested in the proof of concept:** roles and server-side permissions, the authentication settings below, rate limits, append-only ledger and audit log, hidden quiz answers, content security policy, startup checks on settings.
+**Built and tested in the proof of concept:** roles and server-side permissions, the authentication settings below, rate limits, append-only ledger and audit log, hidden quiz answers, content security policy, startup checks on settings, a server setup with HTTPS, private passwords and daily backups ([guide](server-guide.md)).
 
-**Planned:** multi-factor sign-in for staff, dependency audit in CI, backups.
+**Planned:** multi-factor sign-in for staff, dependency audit in CI, backups kept off the server.
 
 ## Permissions
 
@@ -18,7 +18,7 @@ Checked on the server in every service function. Anything not listed is denied.
 | Write and preview trails and campus places; add photos | No | No | No | Yes | Yes | Yes |
 | Publish, hide, and order trails; edit stages, badges, and levels; change settings | No | No | No | No | Yes | Yes |
 | Aggregate reports | No | No | No | No | Yes | Yes |
-| Change roles and a student's stage; reset a name; remove someone's information | No | No | No | No | No | Yes |
+| Change roles and a student's stage; reset a name; make a password reset link while email is off; remove someone's information | No | No | No | No | No | Yes |
 | See a student's engagement summary (planned) | Own | No | Assigned only | No | No | Yes |
 | Adjust points, reason required (planned) | No | No | No | No | No | Yes |
 
@@ -32,13 +32,23 @@ Better Auth's defaults are not all suitable. Planned changes:
 
 | Setting | Default | Ours | Why |
 |---|---|---|---|
-| Require email verification | Off | On | Confirms ownership and prevents revealing which emails are registered |
+| Require email verification | Off | On, unless email is off | Confirms ownership and prevents revealing which emails are registered |
 | Revoke sessions on password reset | Off | On | Ends an attacker's session |
 | Rate-limit storage | Memory | Database | Survives restarts and works with several servers |
 | Client IP source | `X-Forwarded-For` | Only the header named in `TRUSTED_IP_HEADER`, required in production | Otherwise limits can be bypassed |
 | Session cookie cache | Optional | Off | Suspension must take effect immediately |
 
 Kept as is: scrypt password hashing, `SameSite=Lax` cookies, and origin validation. Our own actions are Next.js server actions, which check the request origin.
+
+### While email is off
+
+`EMAIL_ADAPTER=off` is for a trial. It lets people in without confirming their email, which has three costs:
+
+- Someone can register an address that isn't theirs. Administrators are told to check before giving an account a staff role.
+- Registering an address that is taken says so, which reveals that it has an account.
+- Administrators make password reset links and pass them on, so they could sign in as someone else. Each link is logged, works once, lasts an hour, and signs the person out everywhere.
+
+On a trial server, a shared password for the whole site keeps strangers out. Turn email on before real students join.
 
 ## Other controls
 

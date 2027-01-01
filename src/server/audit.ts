@@ -12,6 +12,7 @@ type Action =
   | "stage_deleted"
   | "role_granted"
   | "student_stage_changed"
+  | "reset_link_created"
   | "person_removed"
   | "player_name_reset"
   | "contact_email_changed"

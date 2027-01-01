@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseConfig } from "@/lib/config";
 import { badgeSchema, levelSchema, onboardingSchema } from "@/lib/validation";
+import { smtpOptions } from "@/server/integrations/email";
 import { homePath } from "@/server/permissions";
 import { badgeCriteriaSchema } from "@/lib/badge-rules";
 import { findProblems, newTrail, parseVideo, type TrailContent } from "@/lib/trail-content";
@@ -25,6 +26,17 @@ describe("configuration", () => {
 
   it("refuses a CRM connection that does not exist", () => {
     expect(() => parseConfig({ ...env, CRM_ADAPTER: "slate" })).toThrow(/CRM_ADAPTER/);
+  });
+
+  it("allows production with email off or fully set up", () => {
+    const live = { ...env, APP_ENV: "production", APP_URL: "https://quest.example.edu", TRUSTED_IP_HEADER: "x-real-ip" };
+    expect(parseConfig({ ...live, EMAIL_ADAPTER: "off", SMTP_HOST: "", EMAIL_FROM: "", SMTP_PORT: "" }).EMAIL_ADAPTER).toBe("off");
+    const smtp = { ...live, EMAIL_ADAPTER: "smtp", SMTP_HOST: "smtp.example.edu", EMAIL_FROM: "quest@example.edu" };
+    expect(smtpOptions(parseConfig(smtp))).toMatchObject({ port: 587, secure: false, requireTLS: true });
+    expect(smtpOptions(parseConfig({ ...smtp, SMTP_PORT: "465" }))).toMatchObject({ secure: true });
+    expect(() => parseConfig({ ...smtp, SMTP_HOST: "" })).toThrow(/SMTP_HOST/);
+    expect(() => parseConfig({ ...smtp, SMTP_USER: "me" })).toThrow(/SMTP_PASSWORD/);
+    expect(() => parseConfig({ ...smtp, EMAIL_FROM: "nobody" })).toThrow(/EMAIL_FROM/);
   });
 
   it("never prints a value", () => {

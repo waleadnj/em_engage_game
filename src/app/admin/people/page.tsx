@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation";
 import { changeRoleForm, changeStageForm, removePersonForm, resetNameForm } from "@/app/admin/actions";
 import { ActionForm } from "@/components/admin/action-form";
+import { ResetLinkForm } from "@/components/admin/reset-link-form";
+import { emailIsOn } from "@/lib/config";
 import { ROLE_LABELS } from "@/lib/roles";
 import { can, homePath } from "@/server/permissions";
 import { findPerson, listLeadersForReview, listStaff } from "@/server/services/people";
@@ -49,13 +51,15 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
               Email
             </label>
             <p id="email-hint" className="text-sm text-muted">
-              They need to create an account and confirm their email first.
+              {emailIsOn()
+                ? "They need to create an account and confirm their email first."
+                : "They need to create an account first. This site doesn't check emails, so make sure an account is really theirs before giving it a staff role."}
             </p>
             <input id="email" name="email" type="email" required className="input mt-1.5" defaultValue={email} aria-describedby="email-hint" />
           </div>
           <button className="btn">Find</button>
         </form>
-        {email && !person && <p className="mt-4">No confirmed account uses that email.</p>}
+        {email && !person && <p className="mt-4">{emailIsOn() ? "No confirmed account uses that email." : "No account uses that email."}</p>}
         {person && (
           <div key={person.id} className="mt-6 grid gap-5 border-t border-line pt-5">
             <p>
@@ -103,6 +107,7 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
                 <button className="btn-quiet">Save stage</button>
               </ActionForm>
             )}
+            {!emailIsOn() && person.id !== actor.id && <ResetLinkForm userId={person.id} />}
             {(person.role === "STUDENT" || person.role === "PARENT") && (
               <details>
                 <summary className="link w-fit cursor-pointer">Remove this person&apos;s information</summary>

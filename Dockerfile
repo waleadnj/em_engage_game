@@ -1,4 +1,4 @@
-# Local testing image. A hardened production image comes with the pilot phase.
+# Used for testing (compose.yaml) and on a server (deploy/compose.yaml), which replaces the last line.
 FROM node:22-slim
 WORKDIR /app
 COPY package.json package-lock.json ./

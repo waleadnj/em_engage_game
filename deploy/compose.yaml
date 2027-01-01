@@ -1,0 +1,89 @@
+# The real server. Use deploy/osprey.sh, which fills in the settings. The compose.yaml one folder up is for testing only.
+name: osprey-quest
+
+x-common: &common
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    options: { max-size: "10m", max-file: "5" }
+
+services:
+  # Only the web service can be reached from outside.
+  web:
+    <<: *common
+    image: caddy:2
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?Run ./osprey.sh setup first}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./private/web:/etc/caddy/private:ro
+      - certificates:/data
+    depends_on: [app]
+
+  app:
+    <<: *common
+    image: osprey-quest-app
+    build: ..
+    init: true
+    cap_drop: [ALL]
+    command: ["sh", "-c", "npm run -s db:migrate && exec npm start"]
+    environment:
+      APP_ENV: production
+      APP_URL: https://${SITE_ADDRESS}
+      DATABASE_URL: postgresql://quest:${POSTGRES_PASSWORD}@db:5432/osprey_quest
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
+      # Caddy replaces whatever the visitor sent in this header.
+      TRUSTED_IP_HEADER: x-real-ip
+      EMAIL_ADAPTER: ${EMAIL_ADAPTER:-off}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/api/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 90s
+      start_interval: 2s
+    depends_on:
+      db: { condition: service_healthy }
+
+  db:
+    <<: *common
+    image: postgres:16
+    environment:
+      POSTGRES_USER: quest
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: osprey_quest
+    volumes: ["database:/var/lib/postgresql/data"]
+    healthcheck:
+      test: pg_isready -h localhost -U quest -d osprey_quest
+      interval: 5s
+      retries: 30
+      start_interval: 1s
+      start_period: 30s
+
+  # Saves a copy of the database, photos included, once a day.
+  backup:
+    <<: *common
+    image: postgres:16
+    entrypoint: ["sh", "/backup.sh"]
+    init: true
+    environment:
+      PGHOST: db
+      PGUSER: quest
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: osprey_quest
+    volumes:
+      - ./backup.sh:/backup.sh:ro
+      - ./backups:/backups
+    depends_on:
+      # Once the game has set up the database, so that the first copy has something in it.
+      app: { condition: service_healthy }
+
+volumes:
+  database:
+  certificates:

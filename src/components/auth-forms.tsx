@@ -140,7 +140,7 @@ function Field({ label, hint, name, ...input }: { label: string; hint?: string; 
 
 const text = (form: FormData, name: string) => String(form.get(name) ?? "");
 
-export function SignUpForm() {
+export function SignUpForm({ emailIsOn }: { emailIsOn: boolean }) {
   const router = useRouter();
   return (
     <AuthForm
@@ -148,7 +148,7 @@ export function SignUpForm() {
       submit={async (form) => {
         const name = displayNameSchema.safeParse(form.get("name"));
         if (!name.success) return name.error.issues[0]!.message;
-        const { error } = await authClient.signUp.email({
+        const { data, error } = await authClient.signUp.email({
           name: name.data,
           email: text(form, "email"),
           password: text(form, "password"),
@@ -157,7 +157,11 @@ export function SignUpForm() {
           ...{ accountType: text(form, "accountType") },
         });
         if (error) return explain(error);
-        router.push("/check-email");
+        // Signed in already, because there is no email to confirm. Refreshing updates the header.
+        if (data.token) {
+          router.push(AFTER_SIGN_IN);
+          router.refresh();
+        } else router.push("/check-email");
         return null;
       }}
     >
@@ -173,7 +177,13 @@ export function SignUpForm() {
         </label>
       </fieldset>
       <Field name="name" label="Display name" hint="A nickname is best. Please don't use your full name." maxLength={24} autoComplete="nickname" />
-      <Field name="email" type="email" label="Email" autoComplete="email" />
+      <Field
+        name="email"
+        type="email"
+        label="Email"
+        {...(!emailIsOn && { hint: "You'll use it to sign in. We don't send email, so check the spelling." })}
+        autoComplete="email"
+      />
       <Field name="password" type="password" label="Password" hint="At least 10 characters." minLength={10} maxLength={128} autoComplete="new-password" />
     </AuthForm>
   );

@@ -38,6 +38,10 @@ Create your own account, or use a sample one. The password for all of them is `q
 
 No email is really sent. Confirmation links appear at http://localhost:3000/dev/outbox.
 
+## Put it on a server
+
+Follow [Putting Osprey Quest on a server](docs/server-guide.md). It is for a staff trial with made-up student information.
+
 ## Develop
 
 You need Node 22.12 or later and PostgreSQL 16.
@@ -51,15 +55,17 @@ You need Node 22.12 or later and PostgreSQL 16.
 | `npm run lint` and `npm run typecheck` | Code checks |
 | `npm test` | Rule and database tests. Needs an empty database named `college_quest_test`, or set `TEST_DATABASE_URL` |
 | `npm run build && npm run test:e2e` | Browser tests. Needs a database named `college_quest_e2e`, or set `E2E_DATABASE_URL`. Run `npx playwright install chromium` once first |
-| `npm run content:starter` | Prepares a new site with starting levels, badges, and campus places as drafts |
+| `npm run content:starter` | Prepares a new site with starting levels, badges, and campus places as drafts. Add `-- --samples` for sample trails too |
+| `npm run email:test -- <email>` | Sends a test email |
 | `npm run admin:grant -- <email> <role>` | Gives an existing account a staff role |
 
 ## Not included yet
 
-Scheduled trails, an audit log page, and real email. Because real email is missing, the app refuses to start in production mode.
+Scheduled trails and an audit log page.
 
 ## Documentation
 
+- [Putting it on a server](docs/server-guide.md)
 - [Writing trails](docs/admin-guide.md)
 - [Campus map: places, sources, and how to change them](docs/campus-map.md)
 - [Architecture and plan](docs/architecture.md)

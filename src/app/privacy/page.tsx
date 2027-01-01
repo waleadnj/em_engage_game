@@ -24,7 +24,7 @@ export default async function PrivacyPage() {
       </p>
       <p>
         Staff reports show totals. Administrators can also look up an account by its exact email to change its role or stage,
-        or to handle a request about your information.
+        to help with a forgotten password, or to handle a request about your information.
       </p>
       <h2>What we don&apos;t do</h2>
       <p>

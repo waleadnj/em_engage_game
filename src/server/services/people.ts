@@ -1,9 +1,11 @@
-import { randomInt } from "node:crypto";
+import { randomBytes, randomInt, randomUUID } from "node:crypto";
 import type { Role } from "@/generated/prisma/enums";
+import { config, emailIsOn } from "@/lib/config";
 import { db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 import { ROLE_LABELS } from "@/lib/roles";
 import { recordAudit } from "@/server/audit";
+import { RESET_LINK_SECONDS } from "@/server/auth";
 import { requirePermission, type Actor } from "@/server/permissions";
 import { listLeaders } from "@/server/services/leaderboard";
 
@@ -18,11 +20,14 @@ export async function listStaff(actor: Actor) {
   });
 }
 
+/** An unconfirmed email might belong to someone else. With email off, nobody can confirm one. */
+const reachable = () => ({ status: "ACTIVE" as const, ...(emailIsOn() && { emailVerified: true }) });
+
 /** Exact email only, so this can't be used to browse students. */
 export async function findPerson(actor: Actor, email: string) {
   requirePermission(actor, "people:manage");
   return db.user.findFirst({
-    where: { email: email.trim().toLowerCase(), status: "ACTIVE", emailVerified: true },
+    where: { email: email.trim().toLowerCase(), ...reachable() },
     select: person,
   });
 }
@@ -31,7 +36,7 @@ export async function changeRole(actor: Actor, userId: string, role: Role) {
   requirePermission(actor, "people:manage");
   if (userId === actor.id) throw new AppError("INVALID", "You can't change your own role. Ask another administrator.");
   await db.$transaction(async (tx) => {
-    const user = await tx.user.findFirst({ where: { id: userId, status: "ACTIVE", emailVerified: true } });
+    const user = await tx.user.findFirst({ where: { id: userId, ...reachable() } });
     if (!user) throw new AppError("NOT_FOUND", "We couldn't find that account.");
     if (user.role === role) return;
     await tx.user.update({ where: { id: userId }, data: { role } });
@@ -54,6 +59,25 @@ export async function changeStudentStage(actor: Actor, userId: string, stageId: 
     if (count === 0) throw new AppError("INVALID", "This person hasn't finished signing up as a student yet.");
     await recordAudit(tx, actor, "student_stage_changed", { type: "User", id: userId }, `To ${stage.name}`);
   });
+}
+
+/** For sites without email: a one-time link that an administrator passes on. Making another cancels the last one. */
+export async function createResetLink(actor: Actor, userId: string): Promise<string> {
+  requirePermission(actor, "people:manage");
+  if (emailIsOn()) throw new AppError("INVALID", "This site sends reset links by email. Ask them to choose Forgot your password.");
+  const token = randomBytes(24).toString("base64url");
+  await db.$transaction(async (tx) => {
+    const user = await tx.user.findFirst({ where: { id: userId, ...reachable() } });
+    if (!user) throw new AppError("NOT_FOUND", "We couldn't find that account.");
+    const ours = "reset-password:";
+    await tx.verification.deleteMany({ where: { value: userId, identifier: { startsWith: ours } } });
+    // The form Better Auth looks for when someone saves a new password.
+    await tx.verification.create({
+      data: { id: randomUUID(), identifier: ours + token, value: userId, expiresAt: new Date(Date.now() + RESET_LINK_SECONDS * 1000) },
+    });
+    await recordAudit(tx, actor, "reset_link_created", { type: "User", id: userId }, "Password reset link made");
+  });
+  return `${config().APP_URL}/reset-password?token=${token}`;
 }
 
 /** This week's leaderboard with the IDs needed to act on a name. */

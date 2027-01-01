@@ -18,7 +18,7 @@ Browser (student / parent / admin)
 Next.js server
   routes and pages     -> parse input, call a service, render
   services             -> business rules, permission checks, transactions, database access
-  adapters             -> CRM (mock), email (dev outbox / SMTP)
+  adapters             -> CRM (mock), email (off / SMTP / dev outbox)
         |
 PostgreSQL
 ```
@@ -138,7 +138,7 @@ The proof of concept takes one mission forward from Phase 2 so the game itself c
 
 | # | Issue | Proposed handling |
 |---|---|---|
-| 1 | Password reset and email verification need outgoing email, which the spec does not mention | Local dev outbox now; SMTP settings before a pilot |
+| 1 | Password reset and email verification need outgoing email, which the spec does not mention | Local dev outbox for testing. On a server, email is off or SMTP |
 | 2 | Leaderboards "may" be included (§5.7), but changing visibility is an MVP flow (§14) | Built: a weekly leaderboard that students must opt into |
 | 3 | Counselors see "assigned" students, but no assignment entity exists | Add `CounselorAssignment`; the role sees nobody until assigned |
 | 4 | §3.2 and §6.7 ask for a visible way to request deletion | **Decided by the project owner:** no button. The privacy page gives an office contact, and an administrator can remove someone's information on request. Identity goes; anonymous ledger rows stay. The privacy office must confirm both |
