@@ -22,11 +22,12 @@ export default async function DashboardPage() {
   return (
     <>
       <div className="relative">
-        <GameScene className="h-40 sm:h-56" />
-        <p className="outlined absolute inset-x-0 top-0 mx-auto max-w-5xl px-5 pt-3 font-game text-lg leading-none text-white">
+        <GameScene altitude={0.56} className="h-40 sm:h-56" />
+        <div className="absolute inset-x-0 top-0 mx-auto max-w-5xl px-4 pt-3">
+          <p className="on-picture py-2 leading-snug">
           Hi, {actor.name}
-          {progress.stage && `. You're in the ${progress.stage} stage.`}
-        </p>
+          {progress.stage && `. You're in the ${progress.stage} stage.`}</p>
+        </div>
       </div>
 
       <section className="bg-black">

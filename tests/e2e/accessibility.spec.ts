@@ -133,6 +133,26 @@ test("the arrow keys scroll the flying instructions until take-off", async ({ pa
   expect(await arrowIsTaken()).toBe(true);
 });
 
+test("words over moving pictures have a backing of their own", async ({ page }) => {
+  await register(page, "Student");
+  const readable = async (words: Locator) =>
+    expect(await contrast(page, await style(words, "color"), await style(words, "background-color"))).toBeGreaterThan(4.5);
+  await readable(page.getByText(/^Hi, /));
+  await readable(page.getByRole("button", { name: "Pause motion" }));
+  await page.goto("/missions/getting-in");
+  await page.getByRole("button", { name: "Start the trail" }).click();
+  await expect(page.getByText("Stop 1 of 5")).toBeVisible();
+  await readable(page.getByText("Right 0/5"));
+  await readable(page.getByRole("button", { name: "Sound" }));
+  await page.locator(".choice").first().click();
+  await page.getByRole("button", { name: "Lock in answer" }).click();
+  await page.getByRole("button", { name: "Next stop" }).click();
+  await page.getByRole("button", { name: "Take off" }).click();
+  await readable(page.getByRole("button", { name: "Skip flight" }));
+  await readable(page.getByRole("button", { name: "Pause", exact: true }));
+  await readable(page.getByText(/^Fish \d/));
+});
+
 test("everyone can find the accessibility page", async ({ page }) => {
   await page.goto("/sign-in");
   await page.getByRole("link", { name: "Accessibility" }).click();

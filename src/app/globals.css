@@ -151,7 +151,9 @@
     color: transparent;
     filter: drop-shadow(0 0 1px #001a3d) drop-shadow(0 2px 0 #001a3d) drop-shadow(0 3px 0 #002a5c) drop-shadow(0 8px 14px rgb(0 10 30 / 0.6));
   }
-  .outlined { text-shadow: 0 0 3px #001a3d, 0 0 3px #001a3d, 0 1px 3px #001a3d, 0 2px 8px rgb(0 10 30 / 0.8); }
+  /* Words over a picture. Nearly solid, so they stay readable whatever moves behind them. */
+  .on-picture { @apply inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-navy/95 px-3 font-game text-lg leading-none text-white; }
+  button.on-picture { @apply cursor-pointer hover:text-sun; }
 }
 
 @media (prefers-reduced-motion: reduce) {

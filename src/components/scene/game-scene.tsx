@@ -108,7 +108,7 @@ export function GameScene({ stops, altitude = 0.42, className = "" }: Props) {
       <button
         type="button"
         onClick={() => setPaused(!paused)}
-        className="outlined absolute right-3 bottom-0 z-1 min-h-9 cursor-pointer px-2 font-game text-sm leading-none text-white hover:text-sun motion-reduce:hidden"
+        className="on-picture absolute right-3 bottom-2 z-1 min-h-9 text-sm motion-reduce:hidden"
       >
         {paused ? "Play motion" : "Pause motion"}
       </button>

@@ -162,14 +162,14 @@ export function QuizGame({ attempt, onAnswer, onFinish, flightsEnabled = false, 
       <div ref={sceneRef} className="relative">
         <GameScene stops={stops} className="h-44 sm:h-72" />
         <div className="absolute inset-x-0 top-0 mx-auto flex max-w-5xl items-start justify-between gap-4 px-4 pt-2 sm:px-5 sm:pt-3">
-          <p className="outlined font-game text-lg leading-none text-white sm:text-xl">
+          <p className="on-picture">
             <span className="text-sun">Right</span> {answers.filter((answer) => answer?.isCorrect).length}/{answers.length}
           </p>
           <button
             type="button"
             aria-pressed={sound.on}
             onClick={sound.toggle}
-            className="outlined -mt-2 min-h-11 cursor-pointer px-2 font-game text-lg leading-none text-white hover:text-sun sm:text-xl"
+            className="on-picture"
           >
             Sound <span aria-hidden="true">{sound.on ? "on" : "off"}</span>
           </button>

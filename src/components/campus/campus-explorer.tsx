@@ -17,9 +17,6 @@ const OPEN_SKY = 150;
 /** How many places to find before the clues open. */
 const CLUES_OPEN_AT = 3;
 
-/** A solid backing keeps words readable over any part of the map. */
-const HUD_BUTTON = "flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg bg-navy/95 px-3 hover:text-sun";
-
 type Card = { place: Place; isNew: boolean };
 type Note = { good: boolean; text: string };
 type Live = { found: ReadonlySet<string>; searching: boolean; stopped: boolean; hint: Place | undefined };
@@ -350,16 +347,16 @@ function Explorer({ map, places, initialFound, initialSolved, restarted, onReset
         <div className="pointer-events-none absolute inset-0 hidden border-4 border-sun outline-3 -outline-offset-7 outline-navy peer-focus-visible:block" />
         {/* Taps pass through to the map, except on the buttons. */}
         <div ref={overlayRef} className="pointer-events-none absolute inset-x-0 top-0 mx-auto max-w-5xl px-4 pt-3 sm:px-5">
-          <div className="mb-2 flex items-start justify-between gap-2 font-game text-lg leading-none text-white">
-            <p className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg bg-navy/95 px-3">
+          <div className="mb-2 flex items-start justify-between gap-2">
+            <p className="on-picture shrink-0">
               <span className="text-sun">{searching ? "Solved" : "Found"}</span>{" "}
               {searching ? `${solved.size}/${found.size}` : `${found.size}/${places.length}`}
             </p>
             <div className="pointer-events-auto flex flex-wrap justify-end gap-2">
-              <button type="button" onClick={() => setPaused(!paused)} className={`${HUD_BUTTON} motion-reduce:hidden`}>
+              <button type="button" onClick={() => setPaused(!paused)} className="on-picture motion-reduce:hidden">
                 {paused ? "Play motion" : "Pause motion"}
               </button>
-              <button type="button" aria-pressed={sound.on} onClick={sound.toggle} className={HUD_BUTTON}>
+              <button type="button" aria-pressed={sound.on} onClick={sound.toggle} className="on-picture">
                 Sound <span aria-hidden="true">{sound.on ? "on" : "off"}</span>
               </button>
             </div>

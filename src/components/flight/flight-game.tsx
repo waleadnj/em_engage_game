@@ -137,7 +137,7 @@ export function FlightGame({ leg, seed, destination, explain, onLand, onSkip, he
     };
   }, [leg, seed]);
 
-  const overlay = "outlined min-h-11 cursor-pointer px-2 font-game text-lg leading-none text-white hover:text-sun";
+  const overlay = "on-picture";
   return (
     <section aria-labelledby="flight-heading">
       <h1 id="flight-heading" ref={headingRef} tabIndex={-1} className="sr-only">
@@ -150,8 +150,8 @@ export function FlightGame({ leg, seed, destination, explain, onLand, onSkip, he
           aria-label="The osprey flies over a lake as fish leap from the water."
           className="pixelated block h-64 w-full touch-none bg-royal select-none sm:h-96"
         />
-        <div className="pointer-events-none absolute inset-x-0 top-0 mx-auto flex max-w-5xl items-start justify-between px-2 pt-1 sm:px-4">
-          <p className="outlined px-2 pt-3.5 font-game text-lg leading-none text-white">
+        <div className="pointer-events-none absolute inset-x-0 top-0 mx-auto flex max-w-5xl items-start justify-between px-2 pt-2 sm:px-4">
+          <p className="on-picture">
             <span className="text-sun">Fish</span> {fish}
           </p>
           <button type="button" onClick={onSkip} className={`${overlay} pointer-events-auto`}>
@@ -159,7 +159,7 @@ export function FlightGame({ leg, seed, destination, explain, onLand, onSkip, he
           </button>
         </div>
         {phase === "flying" && (
-          <button type="button" onClick={() => setPhase("paused")} className={`${overlay} absolute right-2 bottom-0 sm:right-4`}>
+          <button type="button" onClick={() => setPhase("paused")} className={`${overlay} absolute right-2 bottom-2 sm:right-4`}>
             Pause
           </button>
         )}
