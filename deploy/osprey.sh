@@ -14,9 +14,13 @@ usage() {
   cat <<'TEXT'
 Use: ./osprey.sh <command>
 
-  setup                  Install the game on this server
+  setup                  Install the game, with sample trails and sample accounts
+  setup --empty          Install it without them, for a site with real people
   admin <email>          Make an account an administrator
   update                 Get the newest version and start it
+  sample-content         Add any sample trails, places and badges that are missing
+  sample-accounts on     Give the sample accounts a new password, and undo changes to them
+  sample-accounts off    Close the sample accounts
   status                 Show whether everything is running
   logs                   Show recent messages from the game
   backup                 Save a copy of the database now
@@ -37,23 +41,38 @@ start() {
   fi
 }
 
-# Writes the shared password, scrambled, where the web service reads it.
-set_site_password() {
-  local first second hash
-  umask 077
+# Asks twice, without showing it, and leaves the answer in $chosen.
+choose_password() {
+  local second
   while true; do
-    read -rsp "Choose a shared password (at least 10 characters): " first; echo
-    (( ${#first} >= 10 )) || { say "That's too short."; continue; }
+    read -rsp "$1 (at least 10 characters): " chosen; echo
+    (( ${#chosen} >= 10 )) || { say "That's too short."; continue; }
+    [[ $chosen != quest-local-only ]] || { say "That one is public. Choose another."; continue; }
     read -rsp "Type it again: " second; echo
-    [[ $first == "$second" ]] && break
+    [[ $chosen == "$second" ]] && return
     say "Those didn't match."
   done
-  hash=$(printf '%s\n' "$first" | docker run --rm -i caddy:2 caddy hash-password)
+}
+
+open_sample_accounts() { printf '%s\n' "$chosen" | dc exec -T app npm run -s sample:accounts -- on; }
+
+# Writes the shared password, scrambled, where the web service reads it.
+set_site_password() {
+  local hash
+  umask 077
+  choose_password "Choose a shared password"
+  hash=$(printf '%s\n' "$chosen" | docker run --rm -i caddy:2 caddy hash-password)
   [[ $hash == '$2'* ]] || fail "The password couldn't be saved. Nothing was changed."
   printf 'basic_auth {\n\tosprey %s\n}\n' "$hash" > private/web/site-password.caddy
 }
 
 setup() {
+  local empty=""
+  case ${1:-} in
+    "") ;;
+    --empty) empty=yes ;;
+    *) usage; exit 1 ;;
+  esac
   [[ ! -f .env ]] || fail "This server is already set up. To change settings, edit deploy/.env, then run ./osprey.sh apply."
   docker compose version > /dev/null 2>&1 || fail "Docker isn't ready. Follow step 3 of docs/server-guide.md first."
   # A new password can't open a database left from an earlier setup.
@@ -68,9 +87,10 @@ setup() {
   fi
   umask 077
   mkdir -p private/web backups
-  if yes_no "Ask every visitor for a shared password? Recommended for a trial."; then set_site_password; fi
-  local samples=""
-  if yes_no "Add the sample trails and campus places, so there's something to play?"; then samples=--samples; fi
+  if [[ -z $empty ]]; then
+    say "Visitors will sign in with sample accounts, such as student@example.test. You'll send them this password."
+    choose_password "Choose a password for the sample accounts"
+  fi
 
   cat > .env <<SETTINGS
 # Settings for this server. Keep this file private. After a change, run ./osprey.sh apply.
@@ -89,15 +109,21 @@ SMTP_PASSWORD=''
 EMAIL_FROM=''
 SETTINGS
   umask 022
+  local trouble="The game is running, but its starting content wasn't all added."
+  local after=""
+  if [[ -z $empty ]]; then after="Then run ./osprey.sh sample-content and ./osprey.sh sample-accounts on."; fi
   say "Building the game. This takes several minutes the first time."
-  dc build app || fail "The game couldn't be built. Your settings are saved, so once it's fixed, run ./osprey.sh rebuild."
-  start || fail "The game didn't start. The messages above say why. Your settings are saved, so once it's fixed, run ./osprey.sh apply."
-  # shellcheck disable=SC2086
-  dc exec -T app npm run -s content:starter -- $samples || fail "The game is running, but its starting content wasn't added."
+  dc build app || fail "The game couldn't be built. Once that's fixed, run ./osprey.sh rebuild. $after"
+  start || fail "The game didn't start. The messages above say why. Once that's fixed, run ./osprey.sh apply. $after"
+  if [[ -n $empty ]]; then
+    dc exec -T app npm run -s content:starter || fail "$trouble Run ./osprey.sh logs to see why."
+  else
+    dc exec -T app npm run -s content:starter -- --samples || fail "$trouble $after"
+    open_sample_accounts || fail "$trouble $after"
+  fi
   say ""
   say "Osprey Quest is running at https://$address"
-  if [[ -f private/web/site-password.caddy ]]; then say "Visitors need the user name osprey and your shared password."; fi
-  say "Next: create your own account there, then run ./osprey.sh admin your@email"
+  if [[ -n $empty ]]; then say "Next: create your own account there, then run ./osprey.sh admin your@email"; fi
 }
 
 update() {
@@ -145,7 +171,7 @@ restore() {
 command=${1:-help}
 shift || true
 case $command in
-  setup) setup ;;
+  setup) setup "$@" ;;
   update) update ;;
   finish-update) finish_update "$@" ;;
   rebuild) need_setup; dc build app; start; say "Done." ;;
@@ -162,6 +188,14 @@ case $command in
     need_setup
     [[ -n ${1:-} ]] || fail "Use: ./osprey.sh test-email your@email"
     dc exec -T app npm run -s email:test -- "$1" ;;
+  sample-content) need_setup; dc exec -T app npm run -s content:starter -- --samples ;;
+  sample-accounts)
+    need_setup
+    case ${1:-} in
+      on) choose_password "Choose a password for the sample accounts"; open_sample_accounts ;;
+      off) dc exec -T app npm run -s sample:accounts -- off ;;
+      *) fail "Use: ./osprey.sh sample-accounts on, or off" ;;
+    esac ;;
   site-password)
     need_setup
     case ${1:-} in

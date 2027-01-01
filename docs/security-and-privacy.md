@@ -48,7 +48,7 @@ Kept as is: scrypt password hashing, `SameSite=Lax` cookies, and origin validati
 - Registering an address that is taken says so, which reveals that it has an account.
 - Administrators make password reset links and pass them on, so they could sign in as someone else. Each link is logged, works once, lasts an hour, and signs the person out everywhere.
 
-On a trial server, a shared password for the whole site keeps strangers out. Turn email on before real students join.
+A shared password for the whole site (`osprey.sh site-password on`) can keep strangers out. Turn email on before real students join.
 
 ## Other controls
 
@@ -59,7 +59,7 @@ On a trial server, a shared password for the whole site keeps strangers out. Tur
 - **Rate limits:** sign-in and registration by IP address; every game action by account.
 - **Logs:** internal IDs only. No emails, names, tokens, or request bodies.
 - **Secrets:** environment variables, validated at startup. `.env.example` has placeholders only.
-- **Seed accounts:** the seed script refuses to run in production. The first production administrator is created by a one-time command with no default password.
+- **Seed accounts:** the seed script refuses to run in production. A demonstration server can open the same accounts with a private password chosen during setup. The public one is refused. Close them with `osprey.sh sample-accounts off` before real people join. The first real administrator is created by a one-time command with no default password.
 - **Dependencies:** lockfile committed and audited in CI.
 - **Tracking:** no third-party analytics, advertising, or externally hosted fonts. **Exception:** YouTube and Vimeo videos. They use each site's reduced-tracking player and load only after the viewer presses play beside a notice, but the video site can still collect data. Privacy staff should approve this, or videos should be hosted by the institution.
 

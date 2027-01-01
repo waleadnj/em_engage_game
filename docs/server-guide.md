@@ -1,6 +1,6 @@
 # Putting Osprey Quest on a server
 
-For a **staff trial with made-up student information**. Before real students join, finish the approvals in [Security and privacy](security-and-privacy.md).
+For a **demonstration with sample accounts and made-up information**. Before real students join, finish the approvals in [Security and privacy](security-and-privacy.md).
 
 Type passwords only on the server. Never put them in a chat, an email, or GitHub.
 
@@ -66,25 +66,42 @@ sudo git clone https://github.com/waleadnj/em_engage_game.git /opt/osprey-quest
 sudo /opt/osprey-quest/deploy/osprey.sh setup
 ```
 
-It asks for:
+It asks for two things:
 
 1. **The web address**, such as `quest.example.org`.
-2. **A shared password** for the whole site. Say yes for a trial. Visitors type the user name `osprey` and this password before they see anything.
-3. **Sample trails and places.** Say yes to have something to play.
+2. **A password for the sample accounts.** Nothing shows while you type. Choose one you don't use anywhere else, because you'll share it. The password in the README won't work: it's public, so anyone could use it to become the administrator.
 
-It makes the other passwords itself and keeps them in `deploy/.env`. The first time takes several minutes. When it finishes, open your web address. If the browser says the connection isn't secure, wait a few minutes: the certificate may still be on its way.
+It adds all the sample trails, campus places, badges and accounts, makes its other passwords itself, and sets up HTTPS. The first time takes several minutes. When it finishes, open your web address. If the browser says the connection isn't secure, wait a few minutes: the certificate may still be on its way.
 
 If the repository is private, `git clone` asks for a sign-in. GitHub doesn't accept your normal password there. Use a read-only [deploy key](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/managing-deploy-keys) instead.
 
-## 5. Make yourself the administrator
+## 5. Invite people
 
-Create your own account on the site **first**, then run this with your email:
+Try each account yourself, then send the address, one of these emails, and the password you chose:
+
+| Email | What they see |
+|---|---|
+| student@example.test | The game: trails, campus map, badges, leaderboard |
+| parent@example.test | The game for parents and guardians |
+| writer@example.test | Writing trails and places |
+| publisher@example.test | Also publishing, badges, levels, settings and reports |
+| admin@example.test | Also people and roles |
+
+**Give the last three only to people you trust.** Those accounts can change what everyone sees.
+
+- People who share an account share its progress. Anyone who wants a fresh start can choose **Create account** and play right away.
+- If someone changes a sample account's password or role, or you want a new password, run `sample-accounts on`. It puts the accounts back and signs everyone out. Progress is kept.
+- When the demonstration is over, run `sample-accounts off`.
+
+### Use your own administrator account
+
+You don't need one for a demonstration. For anything longer, create your own account on the site **first**, then run this with your email:
 
 ```bash
 sudo /opt/osprey-quest/deploy/osprey.sh admin you@example.edu
 ```
 
-Reload the site. You can now give other people staff roles under **People**. Emails aren't checked while email is off, so make sure an account really belongs to someone before you give it a role.
+Emails aren't checked while email is off, so make sure an account really belongs to someone before you give it a staff role under **People**.
 
 ## Everyday commands
 
@@ -97,7 +114,8 @@ Each one starts with `sudo /opt/osprey-quest/deploy/osprey.sh`, followed by:
 | `update` | Saves a backup, then gets and starts the newest version from `main` |
 | `backup` | Saves a copy of everything now |
 | `restore` | Lists the copies. Add a file name to go back to it |
-| `site-password on` or `off` | Changes or removes the shared password |
+| `sample-accounts on` or `off` | Gives the sample accounts a new password and puts them back as they were, or closes them |
+| `site-password on` or `off` | Asks every visitor for one extra password before they see anything, or stops asking. Off unless you turn it on |
 | `apply` | Restarts with changed settings |
 
 The game starts by itself when the server restarts.
@@ -153,7 +171,7 @@ sudo /opt/osprey-quest/deploy/osprey.sh apply
 sudo /opt/osprey-quest/deploy/osprey.sh test-email you@example.edu
 ```
 
-From then on, people confirm their email and reset their own passwords. **Anyone who signed up while email was off has to confirm their email the next time they sign in**, so an account with a made-up address stops working. To turn email off again, set `EMAIL_ADAPTER` to `'off'` and run `apply`.
+From then on, people confirm their email and reset their own passwords. **Anyone who signed up while email was off has to confirm their email the next time they sign in**, so an account with a made-up address stops working. The sample accounts keep working until you close them. To turn email off again, set `EMAIL_ADAPTER` to `'off'` and run `apply`.
 
 ## Make sign-in to the server safer
 
@@ -172,7 +190,7 @@ If you get locked out, the hosting company's control panel usually has a console
 ## Move to another server
 
 1. On the old server, run `backup`. Copy the newest backup and `deploy/.env` to your own computer.
-2. Set up the new server with steps 2 to 4. Say no to the sample trails.
+2. Set up the new server with steps 2 to 4, but add `--empty` after `setup`. That leaves out the samples.
 3. Copy the backup into the new server's `deploy/backups`, then run `restore` with its name.
 
 The new server keeps its own `.env`. Everyone keeps their account and progress, but has to sign in again. If email was set up, copy those lines across too.

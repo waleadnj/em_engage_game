@@ -40,7 +40,7 @@ No email is really sent. Confirmation links appear at http://localhost:3000/dev/
 
 ## Put it on a server
 
-Follow [Putting Osprey Quest on a server](docs/server-guide.md). It is for a staff trial with made-up student information.
+Follow [Putting Osprey Quest on a server](docs/server-guide.md). It is for a demonstration with sample accounts.
 
 ## Develop
 
@@ -56,6 +56,7 @@ You need Node 22.12 or later and PostgreSQL 16.
 | `npm test` | Rule and database tests. Needs an empty database named `college_quest_test`, or set `TEST_DATABASE_URL` |
 | `npm run build && npm run test:e2e` | Browser tests. Needs a database named `college_quest_e2e`, or set `E2E_DATABASE_URL`. Run `npx playwright install chromium` once first |
 | `npm run content:starter` | Prepares a new site with starting levels, badges, and campus places as drafts. Add `-- --samples` for sample trails too |
+| `npm run sample:accounts -- on` or `off` | Opens or closes the sample accounts on a demonstration site. Reads their password from standard input |
 | `npm run email:test -- <email>` | Sends a test email |
 | `npm run admin:grant -- <email> <role>` | Gives an existing account a staff role |
 

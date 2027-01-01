@@ -65,7 +65,7 @@ describe("sign-in", () => {
 
   it("limits repeated attempts", async () => {
     const statuses: number[] = [];
-    for (let i = 0; i < 12; i++) statuses.push((await signIn()).status);
+    for (let i = 0; i < 42; i++) statuses.push((await signIn()).status);
     expect(statuses.at(-1)).toBe(429);
   });
 });

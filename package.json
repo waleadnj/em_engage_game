@@ -17,6 +17,7 @@
     "db:migrate": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
     "content:starter": "tsx scripts/add-starter-content.ts",
+    "sample:accounts": "tsx scripts/sample-accounts.ts",
     "email:test": "tsx scripts/send-test-email.ts",
     "admin:grant": "tsx scripts/grant-role.ts"
   },
