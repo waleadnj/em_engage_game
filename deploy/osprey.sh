@@ -5,6 +5,9 @@ cd "$(dirname "$(readlink -f "$0")")"
 # The game runs as a limited user that must be able to read its files. Secrets are made with umask 077 below.
 umask 022
 
+# The service that answers visitors for every site on this server.
+FRONT=${FRONT_DOOR:-/opt/front-door}
+
 say() { printf '%s\n' "$*"; }
 fail() { printf '%s\n' "$*" >&2; exit 1; }
 yes_no() { local answer; read -rp "$1 (y/n) " answer; [[ $answer == [yY]* ]]; }
@@ -33,12 +36,46 @@ TEXT
 
 need_setup() { [[ -f .env ]] || fail "Run ./osprey.sh setup first."; }
 
+# Updates the front door's own files. Other sites' settings and files are never touched.
+install_front_door() {
+  mkdir -p "$FRONT/caddy/sites" "$FRONT/files"
+  install -m 644 front-door/compose.yaml "$FRONT/compose.yaml"
+  install -m 644 front-door/caddy/Caddyfile "$FRONT/caddy/Caddyfile"
+  install -m 755 front-door/sites.sh "$FRONT/sites.sh"
+  docker network inspect web > /dev/null 2>&1 || docker network create web > /dev/null
+}
+
+# Tells the front door about the game, with the shared password if that's on.
+write_site() {
+  local address password=""
+  address=$(sed -n "s/^SITE_ADDRESS='\(.*\)'$/\1/p" .env)
+  if [[ -f private/web/site-password.caddy ]]; then password=$(cat private/web/site-password.caddy); fi
+  (
+    umask 077
+    cat > "$FRONT/caddy/sites/osprey-quest.caddy" <<SITE
+# Written by osprey.sh. Changes here are lost.
+$address {
+	encode zstd gzip
+	$password
+	reverse_proxy osprey-quest:3000 {
+		header_up X-Real-IP {remote_host}
+		header_up -Authorization
+	}
+}
+SITE
+  )
+}
+
 start() {
   say "Starting. This can take a few minutes."
-  if ! dc up -d --wait --wait-timeout 300; then
+  install_front_door
+  # Also removes the web service that earlier versions ran for the game alone.
+  if ! dc up -d --wait --wait-timeout 300 --remove-orphans; then
     dc logs --tail 30 app >&2
     return 1
   fi
+  write_site
+  "$FRONT/sites.sh" start
 }
 
 # Asks twice, without showing it, and leaves the answer in $chosen.
@@ -81,6 +118,7 @@ setup() {
   read -rp "Web address, such as quest.example.org: " address
   address=${address#*://}; address=${address%%/*}; address=${address,,}
   [[ $address == localhost || $address =~ ^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$ ]] || fail "That doesn't look like a web address."
+  ! grep -qsE "^$address \{" "$FRONT"/caddy/sites/*.caddy || fail "Another site on this server already uses that address."
   if [[ $address != localhost ]] && ! getent hosts "$address" > /dev/null; then
     say "That address doesn't lead anywhere yet. Point it at this server first, or HTTPS won't work."
     yes_no "Go on anyway?" || exit 1
@@ -176,8 +214,8 @@ case $command in
   finish-update) finish_update "$@" ;;
   rebuild) need_setup; dc build app; start; say "Done." ;;
   apply) need_setup; start; say "Done." ;;
-  status) need_setup; dc ps; ls -1t backups | sed -n '1s/^/Newest backup: /p' ;;
-  logs) need_setup; dc logs --tail 100 app web ;;
+  status) need_setup; dc ps; "$FRONT/sites.sh" list; ls -1t backups | sed -n '1s/^/Newest backup: /p' ;;
+  logs) need_setup; dc logs --tail 100 app; "$FRONT/sites.sh" logs ;;
   backup) need_setup; dc exec -T backup sh /backup.sh once; say "It's in $(pwd)/backups. Keep a copy somewhere else too." ;;
   restore) restore "$@" ;;
   admin)
@@ -203,7 +241,8 @@ case $command in
       off) rm -f private/web/site-password.caddy; say "Off. Anyone with the address can open the site now." ;;
       *) fail "Use: ./osprey.sh site-password on, or off" ;;
     esac
-    dc exec -T web caddy reload --config /etc/caddy/Caddyfile 2> /dev/null || fail "Saved, but the web service didn't take it. Run ./osprey.sh logs to see why." ;;
+    write_site
+    "$FRONT/sites.sh" start ;;
   help | --help | -h) usage ;;
   *) usage; exit 1 ;;
 esac

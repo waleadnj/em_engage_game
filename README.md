@@ -40,7 +40,7 @@ No email is really sent. Confirmation links appear at http://localhost:3000/dev/
 
 ## Put it on a server
 
-Follow [Putting Osprey Quest on a server](docs/server-guide.md). It is for a demonstration with sample accounts.
+Follow [Putting Osprey Quest, and other sites, on a server](docs/server-guide.md). It is for a demonstration with sample accounts.
 
 ## Develop
 

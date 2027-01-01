@@ -8,19 +8,6 @@ x-common: &common
     options: { max-size: "10m", max-file: "5" }
 
 services:
-  # Only the web service can be reached from outside.
-  web:
-    <<: *common
-    image: caddy:2
-    ports: ["80:80", "443:443", "443:443/udp"]
-    environment:
-      SITE_ADDRESS: ${SITE_ADDRESS:?Run ./osprey.sh setup first}
-    volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - ./private/web:/etc/caddy/private:ro
-      - certificates:/data
-    depends_on: [app]
-
   app:
     <<: *common
     image: osprey-quest-app
@@ -30,10 +17,10 @@ services:
     command: ["sh", "-c", "npm run -s db:migrate && exec npm start"]
     environment:
       APP_ENV: production
-      APP_URL: https://${SITE_ADDRESS}
+      APP_URL: https://${SITE_ADDRESS:?Run ./osprey.sh setup first}
       DATABASE_URL: postgresql://quest:${POSTGRES_PASSWORD}@db:5432/osprey_quest
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
-      # Caddy replaces whatever the visitor sent in this header.
+      # The front door replaces whatever the visitor sent in this header.
       TRUSTED_IP_HEADER: x-real-ip
       EMAIL_ADAPTER: ${EMAIL_ADAPTER:-off}
       SMTP_HOST: ${SMTP_HOST:-}
@@ -48,6 +35,10 @@ services:
       retries: 4
       start_period: 90s
       start_interval: 2s
+    networks:
+      default:
+      # Where the server's front door finds it. Other sites must not use this name.
+      web: { aliases: [osprey-quest] }
     depends_on:
       db: { condition: service_healthy }
 
@@ -86,4 +77,8 @@ services:
 
 volumes:
   database:
-  certificates:
+
+networks:
+  # Shared with the front door and made by osprey.sh. Nothing else here joins it.
+  web:
+    external: true

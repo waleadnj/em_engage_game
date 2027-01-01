@@ -1,4 +1,4 @@
-# Putting Osprey Quest on a server
+# Putting Osprey Quest, and other sites, on a server
 
 For a **demonstration with sample accounts and made-up information**. Before real students join, finish the approvals in [Security and privacy](security-and-privacy.md).
 
@@ -7,16 +7,18 @@ Type passwords only on the server. Never put them in a chat, an email, or GitHub
 ## 1. What you need
 
 - A VPS (virtual private server) with **plain Ubuntu 24.04**, 2 processors, 4 GB of memory, 40 GB of disk, and full ("root") access. Shared hosting won't work.
-- A web address you own, such as `quest.example.org`.
+- A web address you own, such as `quest.example.org`. Each extra site needs its own, and they can share one name: `quest.example.org`, `news.example.org`.
+- Room for what you plan to run. 4 GB of memory should be enough for the game with a few plain sites or one small app beside it. For several apps, plan on 8 GB.
 - The server's IP address, which is four numbers such as `203.0.113.10`. The hosting company shows it after you buy.
 
 ## 2. Point the web address at the server
 
-Where you bought the address, open its DNS settings and add one record:
+Where you bought the address, open its DNS settings and add one record for each site. They all lead to the same server:
 
 | Type | Name | Value |
 |---|---|---|
 | A | `quest`, or `@` for the whole address | The server's IP address |
+| A | `news`, for a second site | The same IP address |
 
 Don't add an AAAA record. With one, some visitors would share a single sign-in limit. The change can take from a few minutes to a day.
 
@@ -71,6 +73,8 @@ It asks for two things:
 1. **The web address**, such as `quest.example.org`.
 2. **A password for the sample accounts.** Nothing shows while you type. Choose one you don't use anywhere else, because you'll share it. The password in the README won't work: it's public, so anyone could use it to become the administrator.
 
+It also sets up the **front door** in `/opt/front-door`: one small service that answers every visitor and sends them to the right site. That is what lets you [add more sites](#more-sites-on-the-same-server) later.
+
 It adds all the sample trails, campus places, badges and accounts, makes its other passwords itself, and sets up HTTPS. The first time takes several minutes. When it finishes, open your web address. If the browser says the connection isn't secure, wait a few minutes: the certificate may still be on its way.
 
 If the repository is private, `git clone` asks for a sign-in. GitHub doesn't accept your normal password there. Use a read-only [deploy key](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/managing-deploy-keys) instead.
@@ -103,6 +107,97 @@ sudo /opt/osprey-quest/deploy/osprey.sh admin you@example.edu
 
 Emails aren't checked while email is off, so make sure an account really belongs to someone before you give it a staff role under **People**.
 
+## More sites on the same server
+
+Every site shares the front door, which gets each one its own HTTPS certificate. Updating, stopping or breaking one site doesn't affect the others. Set up the game first (step 4), because that installs the front door.
+
+For each new site, **first** add its DNS record (step 2). Then follow the kind of site it is.
+
+### A site made of plain files
+
+For HTML pages, with or without images and scripts:
+
+```bash
+sudo /opt/front-door/sites.sh add-files news.example.org
+```
+
+It's live at once, with a placeholder page. Put the real files in `/opt/front-door/files/news.example.org`, where `index.html` is the home page. To copy a folder there, run this on your own computer:
+
+```bash
+scp -r ./my-site/* root@203.0.113.10:/opt/front-door/files/news.example.org/
+```
+
+Everything in that folder is public, so never put passwords or private documents there.
+
+### A site that runs as an app
+
+For anything with its own program or database, such as another game or WordPress. Give each app its own folder in `/opt`, with a `compose.yaml` like this one:
+
+```yaml
+name: news
+services:
+  app:
+    image: the-app-image
+    restart: unless-stopped
+    networks:
+      default:
+      web:
+        aliases: [news]
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes: ["database:/var/lib/postgresql/data"]
+volumes:
+  database:
+networks:
+  web:
+    external: true
+```
+
+Four things matter:
+
+- **Each app needs its own `name` and its own alias**, here `news`. The game uses `osprey-quest`.
+- **Only the part that answers visitors joins `web`.** Databases stay out of it.
+- **Never add `ports:`.** Docker opens those to the whole internet, even past the firewall. The front door doesn't need them.
+- **Keep `restart: unless-stopped`**, or the site won't come back after the server restarts.
+
+Start the app from its folder:
+
+```bash
+cd /opt/news && sudo docker compose up -d
+```
+
+Then connect its address to its alias and the port the app uses inside its container:
+
+```bash
+sudo /opt/front-door/sites.sh add-app news.example.org news:3000
+```
+
+### If you ask Claude to build another site
+
+Paste this with your request, so that it fits this server:
+
+> It will run on an Ubuntu server with Docker, next to other sites, behind a shared Caddy front door that handles HTTPS. Give it its own compose.yaml with a unique project name. Only the web container joins the external Docker network called "web", with a unique alias. Don't publish any ports. It should serve plain HTTP inside the container, read the visitor's IP address from the X-Real-IP header, use restart: unless-stopped, keep its secrets in a private .env file, and make its own daily backups.
+
+### Manage the sites
+
+Each one starts with `sudo /opt/front-door/sites.sh`, followed by:
+
+| Command | What it does |
+|---|---|
+| `list` | Shows every site on the server |
+| `remove` and an address | Stops answering for a site. Its files and data are kept |
+| `update` | Gets the newest version of the front door. Do this every month or so |
+| `logs` | Shows recent messages, such as certificate problems |
+
+### What sharing a server means
+
+- **Backups cover only the game.** Every other site needs its own.
+- **Sites share the server's memory and disk**, so a busy or broken one can slow the rest. Check with `free -h` and `df -h`.
+- **A break-in through one site puts the others at risk.** Keep every app updated, and remove those you no longer use. When real students join, move the game to a server of its own, or one that Stockton runs.
+
 ## Everyday commands
 
 Each one starts with `sudo /opt/osprey-quest/deploy/osprey.sh`, followed by:
@@ -110,7 +205,7 @@ Each one starts with `sudo /opt/osprey-quest/deploy/osprey.sh`, followed by:
 | Command | What it does |
 |---|---|
 | `status` | Shows whether everything is running, and the newest backup |
-| `logs` | Shows recent messages, useful when asking for help |
+| `logs` | Shows recent messages from the game and the front door, useful when asking for help |
 | `update` | Saves a backup, then gets and starts the newest version from `main` |
 | `backup` | Saves a copy of everything now |
 | `restore` | Lists the copies. Add a file name to go back to it |
@@ -132,7 +227,13 @@ sudo -i
 cd /opt/osprey-quest/deploy
 ```
 
-Then paste the command it showed. If the older version doesn't work with the newer data, also `restore` the backup that `update` made.
+Then paste the command it showed. If you installed the game before other sites were possible, going back past that one update needs this first. It takes every site offline until you update again:
+
+```bash
+docker compose -f /opt/front-door/compose.yaml down
+```
+
+If the older version doesn't work with the newer data, also `restore` the backup that `update` made.
 
 ### Backups
 
@@ -192,5 +293,7 @@ If you get locked out, the hosting company's control panel usually has a console
 1. On the old server, run `backup`. Copy the newest backup and `deploy/.env` to your own computer.
 2. Set up the new server with steps 2 to 4, but add `--empty` after `setup`. That leaves out the samples.
 3. Copy the backup into the new server's `deploy/backups`, then run `restore` with its name.
+
+This moves the game only. Other sites move separately: copy their folders, then add them to the new front door.
 
 The new server keeps its own `.env`. Everyone keeps their account and progress, but has to sign in again. If email was set up, copy those lines across too.

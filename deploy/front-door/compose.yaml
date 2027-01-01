@@ -1,0 +1,21 @@
+# The one service that answers visitors, for every site on this server. Use sites.sh to add and remove sites.
+name: front-door
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    ports: ["80:80", "443:443", "443:443/udp"]
+    volumes:
+      - ./caddy:/etc/caddy:ro
+      - ./files:/srv/files:ro
+      - certificates:/data
+    networks: [web]
+    logging:
+      options: { max-size: "10m", max-file: "5" }
+volumes:
+  certificates:
+networks:
+  # Each site's web-facing container joins this. Databases never should.
+  web:
+    external: true

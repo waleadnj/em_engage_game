@@ -1,0 +1,2 @@
+# Gets and renews every site's HTTPS certificate by itself. Each site has its own file in the sites folder.
+import sites/*.caddy
